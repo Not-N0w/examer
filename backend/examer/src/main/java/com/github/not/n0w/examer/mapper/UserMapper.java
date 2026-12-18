@@ -6,9 +6,8 @@ import com.github.not.n0w.examer.model.entity.User;
 import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
-import org.mapstruct.ReportingPolicy;
 
-@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
+@Mapper(config = MappingConfig.class)
 public interface UserMapper {
     UserDto toDto(User user);
 

@@ -11,14 +11,18 @@ import io.jsonwebtoken.Jwts;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import javax.crypto.SecretKey;
 import java.time.Instant;
 import java.util.Date;
 import java.util.UUID;
+import javax.crypto.SecretKey;
 
 @Service
 @RequiredArgsConstructor
 public class JwtServiceImpl implements JwtService {
+    private static final String ISSUER = "examer";
+    private static final String ACCESS = "access";
+    private static final String REFRESH = "refresh";
+
     private final UserRepository userRepository;
     private final UserMapper userMapper;
     private final JwtProperties jwtProperties;
@@ -28,19 +32,29 @@ public class JwtServiceImpl implements JwtService {
     public AuthResponse generateTokens(UserDto user) {
         return new AuthResponse(
                 generateAccessToken(user),
-                generateToken(user, "refresh", jwtProperties.getRefreshTtlSec())
+                generateToken(user, REFRESH, jwtProperties.getRefreshTtlSec())
         );
     }
 
     @Override
-    public String generateAccessToken(UserDto user) {
-        return generateToken(user, "access", jwtProperties.getAccessTtlSec());
+    public AuthResponse refreshToken(String refreshToken) {
+        UserDto user = validateToken(refreshToken, REFRESH);
+        return new AuthResponse(generateAccessToken(user), refreshToken);
+    }
+
+    @Override
+    public UserDto validateAccessToken(String token) {
+        return validateToken(token, ACCESS);
+    }
+
+    private String generateAccessToken(UserDto user) {
+        return generateToken(user, ACCESS, jwtProperties.getAccessTtlSec());
     }
 
     private String generateToken(UserDto user, String type, int ttlSeconds) {
         Instant now = Instant.now();
         return Jwts.builder()
-                .issuer("examer")
+                .issuer(ISSUER)
                 .subject(user.getLogin())
                 .id(UUID.randomUUID().toString())
                 .claim("uid", user.getId())
@@ -51,12 +65,11 @@ public class JwtServiceImpl implements JwtService {
                 .compact();
     }
 
-    @Override
-    public UserDto validateToken(String token, String type) {
+    private UserDto validateToken(String token, String type) {
         var claims = Jwts.parser()
                 .sig().clear().add(Jwts.SIG.HS256).and()
                 .verifyWith(secretKey)
-                .requireIssuer("examer")
+                .requireIssuer(ISSUER)
                 .require("type", type)
                 .build()
                 .parseSignedClaims(token)
