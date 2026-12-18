@@ -8,6 +8,7 @@ import com.github.not.n0w.examer.repository.CardProgressRepository;
 import com.github.not.n0w.examer.repository.ExamMemberRepository;
 import com.github.not.n0w.examer.repository.PlanItemRepository;
 import com.github.not.n0w.examer.service.ExamMemberService;
+import com.github.not.n0w.examer.service.StudyDayService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
@@ -24,6 +25,7 @@ public class ExamMemberServiceImpl implements ExamMemberService {
     private final ExamMemberRepository examMemberRepository;
     private final CardProgressRepository cardProgressRepository;
     private final PlanItemRepository planItemRepository;
+    private final StudyDayService studyDayService;
     private final ExamMemberMapper examMemberMapper;
     private final ExamAccess examAccess;
 
@@ -55,6 +57,7 @@ public class ExamMemberServiceImpl implements ExamMemberService {
         } else {
             cardProgressRepository.initializeForMember(examId, userId);
         }
+        studyDayService.generatePlan(userId);
     }
 
     @Override
@@ -66,6 +69,7 @@ public class ExamMemberServiceImpl implements ExamMemberService {
         }
         planItemRepository.deleteUpcomingForMember(examId, userId);
         examMemberRepository.delete(member);
+        studyDayService.generatePlan(userId);
     }
 
     private ExamMember requireManagedMember(Long examId, Long userId) {

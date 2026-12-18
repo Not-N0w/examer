@@ -20,6 +20,9 @@ public interface ExamMemberRepository extends CrudRepository<ExamMember, ExamMem
             """)
     List<ExamMember> findActiveByUser(Long userId);
 
+    @Query("select m.id.userId from ExamMember m where m.id.examId = :examId and not m.blocked order by m.id.userId")
+    List<Long> findActiveUserIds(Long examId);
+
     @Query(value = "select join_exam(:userId, :inviteCode)", nativeQuery = true)
     Long joinExam(Long userId, String inviteCode);
 

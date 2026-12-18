@@ -16,6 +16,14 @@ public interface StudyDayRepository extends CrudRepository<StudyDay, Long> {
 
     Optional<StudyDay> findByUser_IdAndDay(Long userId, LocalDate day);
 
+    @Modifying
+    @Query(value = """
+            update study_day d set status = 'MISSED'
+            where d.user_id = :userId and d.day < :today and d.status = 'PLANNED'
+              and exists (select 1 from plan_item i where i.study_day_id = d.id and not i.is_done)
+            """, nativeQuery = true)
+    void markMissed(Long userId, LocalDate today);
+
     @Query("""
             select new com.github.not.n0w.examer.model.dto.StudyDayDto(
                 d.day, d.status, cast(coalesce(sum(i.newCards), 0) as integer),

@@ -7,7 +7,7 @@ import java.time.YearMonth;
 import java.util.List;
 
 public interface StudyDayService {
-    void generatePlan(Long userId);
+    LocalDate generatePlan(Long userId);
     List<StudyDayDto> getCalendar(YearMonth month);
     void setDayOff(LocalDate day, boolean dayOff);
 }

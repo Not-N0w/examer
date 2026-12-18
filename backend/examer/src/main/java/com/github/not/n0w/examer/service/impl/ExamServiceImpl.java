@@ -135,6 +135,7 @@ public class ExamServiceImpl implements ExamService {
             case STUDYING -> exam.setStage(Exam.Stage.FINISHED);
             case FINISHED -> throw new ResponseStatusException(HttpStatus.CONFLICT, "Exam is already finished");
         }
+        examMemberRepository.findActiveUserIds(examId).forEach(studyDayService::generatePlan);
         return examMapper.toDto(member);
     }
 }
