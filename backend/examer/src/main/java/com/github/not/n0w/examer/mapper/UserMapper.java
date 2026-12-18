@@ -1,0 +1,20 @@
+package com.github.not.n0w.examer.mapper;
+
+import com.github.not.n0w.examer.model.dto.RegisterRequest;
+import com.github.not.n0w.examer.model.dto.UserDto;
+import com.github.not.n0w.examer.model.entity.User;
+import org.mapstruct.BeanMapping;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.ReportingPolicy;
+
+@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
+public interface UserMapper {
+    UserDto toDto(User user);
+
+    @BeanMapping(ignoreByDefault = true)
+    @Mapping(target = "login", source = "request.login")
+    @Mapping(target = "email", source = "request.email")
+    @Mapping(target = "passwordHash", source = "passwordHash")
+    User toEntity(RegisterRequest request, String passwordHash);
+}
