@@ -6,19 +6,46 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
-import org.springframework.data.repository.query.Param;
-import org.springframework.data.rest.core.annotation.RepositoryRestResource;
 
+import java.util.List;
 import java.util.Optional;
 
-@RepositoryRestResource(exported = false)
 public interface ExamMemberRepository extends CrudRepository<ExamMember, ExamMemberId> {
-    boolean existsByIdAndBlockedFalse(ExamMemberId id);
+    Optional<ExamMember> findByIdAndBlockedFalse(ExamMemberId id);
+
+    @Query("""
+            select m from ExamMember m join fetch m.exam
+            where m.id.userId = :userId and m.blocked = false
+            order by m.priority, m.exam.examDate, m.id.examId
+            """)
+    List<ExamMember> findActiveByUser(Long userId);
+
+    @Query(value = "select join_exam(:userId, :inviteCode)", nativeQuery = true)
+    Long joinExam(Long userId, String inviteCode);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select m from ExamMember m join fetch m.exam
+            where m.id.userId = :userId and m.blocked = false
+            order by m.id.examId
+            """)
+    List<ExamMember> findActiveByUserForUpdate(Long userId);
+
+    @Query("""
+            select m from ExamMember m join fetch m.user
+            where m.id.examId = :examId and (m.blocked = false or m.exam.owner.id = :viewerId)
+            order by m.joinedAt, m.id.userId
+            """)
+    List<ExamMember> findVisibleMembers(Long examId, Long viewerId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select m from ExamMember m where m.id = :id")
+    Optional<ExamMember> findMemberForUpdate(ExamMemberId id);
 
     @Query("select coalesce(max(m.priority), 0) + 1 from ExamMember m where m.id.userId = :userId")
-    int getNextPriority(@Param("userId") Long userId);
+    int getNextPriority(Long userId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select m from ExamMember m join fetch m.exam where m.id = :id and m.blocked = false")
-    Optional<ExamMember> findActiveMemberForUpdate(@Param("id") ExamMemberId id);
+    Optional<ExamMember> findActiveMemberForUpdate(ExamMemberId id);
 }

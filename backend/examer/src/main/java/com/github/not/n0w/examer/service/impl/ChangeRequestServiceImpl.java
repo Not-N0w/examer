@@ -4,7 +4,6 @@ import com.github.not.n0w.examer.mapper.ChangeRequestMapper;
 import com.github.not.n0w.examer.model.dto.ChangeRequestDto;
 import com.github.not.n0w.examer.model.entity.Card;
 import com.github.not.n0w.examer.model.entity.ChangeRequest;
-import com.github.not.n0w.examer.model.entity.Exam;
 import com.github.not.n0w.examer.model.entity.ExamMember;
 import com.github.not.n0w.examer.repository.ChangeRequestRepository;
 import com.github.not.n0w.examer.service.ChangeRequestService;
@@ -13,13 +12,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
 @Service
-@Validated
 @Transactional
 @RequiredArgsConstructor
 public class ChangeRequestServiceImpl implements ChangeRequestService {
@@ -29,8 +26,8 @@ public class ChangeRequestServiceImpl implements ChangeRequestService {
 
     @Override
     public ChangeRequestDto proposeChangeRequest(Long examId, Long cardId, ChangeRequestDto dto) {
-        ExamMember member = examAccess.requireActiveMember(examId);
-        requireOpenExam(member.getExam());
+        ExamMember member = examAccess.lockMember(examId);
+        examAccess.requireOpenExam(member.getExam());
         Card card = examAccess.requireCard(examId, cardId);
 
         if (dto.getNoteId() != null) {
@@ -44,42 +41,33 @@ public class ChangeRequestServiceImpl implements ChangeRequestService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ChangeRequestDto> getPendingChangeRequests(Long examId) {
-        requireModerator(examId);
-        return changeRequestRepository.findAllByCard_Exam_IdAndStatusOrderByCreatedAtAscIdAsc(
-                        examId, ChangeRequest.Status.PENDING)
-                .stream()
-                .map(changeRequestMapper::toDto)
-                .toList();
+        requireModerator(examAccess.requireMember(examId));
+        var requests = changeRequestRepository.findByExamAndStatus(examId, ChangeRequest.Status.PENDING);
+        return changeRequestMapper.toDtos(requests);
     }
 
     @Override
     public void applyChangeRequest(Long examId, Long requestId) {
-        ExamMember moderator = requireModerator(examId);
-        requireOpenExam(moderator.getExam());
+        ExamMember moderator = requireModerator(examAccess.lockMember(examId));
+        examAccess.requireOpenExam(moderator.getExam());
         requirePendingRequest(examId, requestId);
         changeRequestRepository.applyChangeRequest(requestId, moderator.getId().userId());
     }
 
     @Override
     public void rejectChangeRequest(Long examId, Long requestId) {
-        ExamMember moderator = requireModerator(examId);
+        ExamMember moderator = requireModerator(examAccess.lockMember(examId));
         requirePendingRequest(examId, requestId);
         changeRequestRepository.rejectChangeRequest(requestId, moderator.getId().userId());
     }
 
-    private ExamMember requireModerator(Long examId) {
-        ExamMember member = examAccess.requireActiveMember(examId);
-        if (member.getRole() != ExamMember.Role.OWNER && member.getRole() != ExamMember.Role.MODERATOR) {
+    private ExamMember requireModerator(ExamMember member) {
+        if (!member.canModerate()) {
             throw new AccessDeniedException("Only the owner or a moderator can review change requests");
         }
         return member;
-    }
-
-    private void requireOpenExam(Exam exam) {
-        if (exam.getStage() == Exam.Stage.FINISHED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Exam is already finished");
-        }
     }
 
     private void requirePendingRequest(Long examId, Long requestId) {

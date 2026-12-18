@@ -2,11 +2,11 @@ package com.github.not.n0w.examer.model.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.github.not.n0w.examer.model.entity.Exam;
+import com.github.not.n0w.examer.model.entity.ExamMember;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
-import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -14,7 +14,6 @@ import java.time.LocalDate;
 import static com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY;
 
 @Data
-@NoArgsConstructor
 public class ExamDto {
     @JsonProperty(access = READ_ONLY)
     private Long id;
@@ -36,6 +35,15 @@ public class ExamDto {
 
     @JsonProperty(access = READ_ONLY)
     private Long ownerId;
+
+    @JsonProperty(access = READ_ONLY)
+    private ExamMember.Role role;
+
+    @JsonProperty(access = READ_ONLY)
+    private Integer priority;
+
+    @JsonProperty(access = READ_ONLY)
+    private boolean atRisk;
 
     @JsonProperty(access = READ_ONLY)
     private Instant createdAt;
