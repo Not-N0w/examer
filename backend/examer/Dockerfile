@@ -13,5 +13,4 @@ WORKDIR /app
 
 COPY --from=build /app/build/libs/*.jar app.jar
 
-USER 10001:10001
 ENTRYPOINT ["java", "-jar", "app.jar"]
