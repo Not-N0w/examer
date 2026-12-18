@@ -1,44 +1,30 @@
 create or replace function check_active_member(p_user_id bigint, p_exam_id bigint) returns void as $$
 begin
     if not exists (
-        select 
-            1 
-        from exam_member
-        where 
-            user_id = p_user_id 
-            and exam_id = p_exam_id 
-            and not is_blocked
+        select 1 from exam_member
+        where user_id = p_user_id and exam_id = p_exam_id and not is_blocked
     ) then
         raise exception 'User % is not an active member of exam %', p_user_id, p_exam_id;
     end if;
 end;
 $$ language plpgsql;
 
-
 create or replace function trg_card_check_insert() returns trigger as $$
 declare
     v_stage varchar;
     v_role varchar;
 begin
-    select 
-        stage into v_stage 
-    from exam 
-    where 
-        id = new.exam_id;
+    select e.stage, m.role into v_stage, v_role
+    from exam e
+    left join exam_member m on m.exam_id = e.id and m.user_id = new.author_id and not m.is_blocked
+    where e.id = new.exam_id;
 
     if v_stage = 'FINISHED' then
         raise exception 'Cannot add card to exam in FINISHED stage';
     end if;
-
-    perform check_active_member(new.author_id, new.exam_id);
-
-    select 
-        role into v_role
-    from exam_member
-    where 
-        user_id = new.author_id 
-        and exam_id = new.exam_id;
-
+    if v_role is null then
+        raise exception 'User % is not an active member of exam %', new.author_id, new.exam_id;
+    end if;
     if v_stage = 'STUDYING' and v_role = 'MEMBER' then
         raise exception 'Only OWNER or MODERATOR can add card to exam in STUDYING stage';
     end if;
@@ -52,7 +38,6 @@ create trigger card_check_insert
     before insert on card
     for each row
     execute function trg_card_check_insert();
-
 
 create or replace function trg_exam_check_stage() returns trigger as $$
 begin
@@ -74,22 +59,25 @@ create trigger exam_check_stage
     for each row
     execute function trg_exam_check_stage();
 
-
 create or replace function trg_check_card_member() returns trigger as $$
 declare
     v_user_id bigint;
+    v_exam_id bigint;
+    v_stage varchar;
 begin
     if tg_table_name = 'change_request' then
         v_user_id := new.author_id;
     else
         v_user_id := new.user_id;
     end if;
+    select e.id, e.stage into v_exam_id, v_stage
+    from card c join exam e on e.id = c.exam_id
+    where c.id = new.card_id;
 
-    perform check_active_member(
-        v_user_id, 
-        (select exam_id from card where id = new.card_id)
-    );
-
+    perform check_active_member(v_user_id, v_exam_id);
+    if tg_table_name = 'card_answer' and v_stage <> 'STUDYING' then
+        raise exception 'Answers are allowed only when exam is in STUDYING stage';
+    end if;
     return new;
 end;
 $$ language plpgsql;
@@ -112,25 +100,7 @@ create trigger card_answer_check_member
     for each row
     execute function trg_check_card_member();
 
-
-create or replace function trg_card_answer_check_stage() returns trigger as $$
-begin
-    if (select e.stage from card c join exam e on e.id = c.exam_id where c.id = new.card_id) <> 'STUDYING' then
-        raise exception 'Answers are allowed only when exam is in STUDYING stage';
-    end if;
-
-    return new;
-end;
-$$ language plpgsql;
-
 drop trigger if exists card_answer_check_stage on card_answer;
-create trigger card_answer_check_stage
-    before insert on card_answer
-    for each row
-    execute function trg_card_answer_check_stage();
-
-
-
 
 create or replace function trg_plan_item_check() returns trigger as $$
 declare
@@ -154,7 +124,6 @@ create trigger plan_item_check
     before insert or update of study_day_id, exam_id on plan_item
     for each row
     execute function trg_plan_item_check();
-
 
 create or replace function trg_exam_member_check_owner() returns trigger as $$
 declare
