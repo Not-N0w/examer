@@ -28,14 +28,9 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public User getUserByLogin(String login) {
-        return userRepository.findByLogin(login)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
-    }
-
-    @Override
     public UserDetails loadUserByUsername(String login) {
-        User user = getUserByLogin(login);
+        User user = userRepository.findByLogin(login)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
         return new UserPrincipal(userMapper.toDto(user), user.getPasswordHash());
     }
 }

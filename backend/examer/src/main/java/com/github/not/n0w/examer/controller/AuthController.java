@@ -37,7 +37,7 @@ public class AuthController {
     @SecurityRequirements
     @PostMapping("/public/refresh")
     public AuthResponse refresh(@Valid @RequestBody RefreshRequest req) {
-        return new AuthResponse(authService.refreshToken(req.getRefreshToken()), req.getRefreshToken());
+        return authService.refreshToken(req.getRefreshToken());
     }
 
     @GetMapping("/me")

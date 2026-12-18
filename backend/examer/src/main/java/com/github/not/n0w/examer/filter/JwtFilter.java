@@ -20,6 +20,8 @@ import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 
 @RequiredArgsConstructor
 public class JwtFilter extends OncePerRequestFilter {
+    private static final String BEARER = "Bearer ";
+
     private final JwtService jwtService;
 
     @Override
@@ -27,10 +29,10 @@ public class JwtFilter extends OncePerRequestFilter {
                                     @NonNull HttpServletResponse response,
                                     @NonNull FilterChain filterChain) throws ServletException, IOException {
         String header = request.getHeader(AUTHORIZATION);
-        if (header != null && header.startsWith("Bearer ")
+        if (header != null && header.startsWith(BEARER)
                 && SecurityContextHolder.getContext().getAuthentication() == null) {
             try {
-                var user = jwtService.validateToken(header.substring(7), "access");
+                var user = jwtService.validateAccessToken(header.substring(BEARER.length()));
                 var auth = new UsernamePasswordAuthenticationToken(user, null, List.of());
                 auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 var context = SecurityContextHolder.createEmptyContext();

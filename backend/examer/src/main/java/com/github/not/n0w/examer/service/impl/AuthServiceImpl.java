@@ -33,9 +33,9 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public String refreshToken(String refreshToken) {
+    public AuthResponse refreshToken(String refreshToken) {
         try {
-            return jwtService.generateAccessToken(jwtService.validateToken(refreshToken, "refresh"));
+            return jwtService.refreshToken(refreshToken);
         } catch (JwtException | IllegalArgumentException e) {
             throw new BadCredentialsException("Invalid refresh token", e);
         }
