@@ -14,13 +14,13 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.Objects;
 
 @Service
-@Validated
+@Transactional
 @RequiredArgsConstructor
 public class CardServiceImpl implements CardService {
     private final CardRepository cardRepository;
@@ -29,7 +29,22 @@ public class CardServiceImpl implements CardService {
     private final CardMapper cardMapper;
 
     @Override
-    @Transactional
+    @Transactional(readOnly = true)
+    public List<CardDto> getCards(Long examId, String search) {
+        examAccess.requireMember(examId);
+        return cardMapper.toDtos(cardRepository.findCards(examId, search == null ? "" : search.strip()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CardDto getCard(Long examId, Long cardId) {
+        examAccess.requireMember(examId);
+        return cardRepository.findByIdAndExam_Id(cardId, examId)
+                .map(cardMapper::toDto)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Card not found in exam"));
+    }
+
+    @Override
     public CardDto addCard(Long examId, CardDto dto) {
         ExamMember member = requireCardAccess(examId);
         validateQuestion(dto.getQuestion());
@@ -40,7 +55,6 @@ public class CardServiceImpl implements CardService {
     }
 
     @Override
-    @Transactional
     public CardDto updateCard(Long examId, Long cardId, CardDto dto) {
         ExamMember member = requireCardAccess(examId);
         Card card = examAccess.requireCard(examId, cardId);
@@ -49,11 +63,12 @@ public class CardServiceImpl implements CardService {
             validateQuestion(dto.getQuestion());
         }
         boolean questionChanged = dto.getQuestion() != null && !dto.getQuestion().equals(card.getQuestion());
-        boolean minutesChanged = dto.getMinutesToLearn() != null && dto.getMinutesToLearn() != card.getMinutesToLearn();
+        boolean minutesChanged = dto.getMinutesToLearn() != null
+                && dto.getMinutesToLearn() != card.getMinutesToLearn();
         boolean firstAnswer = member.getExam().getStage() == Exam.Stage.FILLING
                 && !StringUtils.hasText(card.getAnswer()) && StringUtils.hasText(dto.getAnswer());
 
-        if (member.getRole() == ExamMember.Role.MEMBER && (!firstAnswer || questionChanged || minutesChanged)) {
+        if (!member.canModerate() && (!firstAnswer || questionChanged || minutesChanged)) {
             throw new AccessDeniedException("Members can only fill in a missing answer");
         }
 
@@ -68,22 +83,18 @@ public class CardServiceImpl implements CardService {
     }
 
     @Override
-    @Transactional
     public void deleteCard(Long examId, Long cardId) {
         ExamMember member = requireCardAccess(examId);
-        if (member.getRole() == ExamMember.Role.MEMBER) {
+        if (!member.canModerate()) {
             throw new AccessDeniedException("Only the owner or a moderator can delete cards");
         }
         cardRepository.delete(examAccess.requireCard(examId, cardId));
     }
 
     private ExamMember requireCardAccess(Long examId) {
-        ExamMember member = examAccess.requireActiveMember(examId);
-        Exam.Stage stage = member.getExam().getStage();
-        if (stage == Exam.Stage.FINISHED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Exam is already finished");
-        }
-        if (stage == Exam.Stage.STUDYING && member.getRole() == ExamMember.Role.MEMBER) {
+        ExamMember member = examAccess.lockMember(examId);
+        examAccess.requireOpenExam(member.getExam());
+        if (member.getExam().getStage() == Exam.Stage.STUDYING && !member.canModerate()) {
             throw new AccessDeniedException("Only the owner or a moderator can change cards during studying");
         }
         return member;

@@ -1,17 +1,25 @@
 package com.github.not.n0w.examer.mapper;
 
 import com.github.not.n0w.examer.model.dto.ExamDto;
+import com.github.not.n0w.examer.model.dto.ExamPreviewDto;
 import com.github.not.n0w.examer.model.entity.Exam;
+import com.github.not.n0w.examer.model.entity.ExamMember;
 import com.github.not.n0w.examer.model.entity.User;
 import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
-import org.mapstruct.ReportingPolicy;
 
-@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
+import java.util.List;
+
+@Mapper(config = MappingConfig.class)
 public interface ExamMapper {
-    @Mapping(target = "ownerId", source = "owner.id")
-    ExamDto toDto(Exam exam);
+    @Mapping(target = ".", source = "exam")
+    @Mapping(target = "id", source = "exam.id")
+    @Mapping(target = "ownerId", source = "exam.owner.id")
+    ExamDto toDto(ExamMember member);
+    List<ExamDto> toDtos(List<ExamMember> members);
+
+    ExamPreviewDto toPreviewDto(Exam exam);
 
     @BeanMapping(ignoreByDefault = true)
     @Mapping(target = "title", source = "dto.title")
