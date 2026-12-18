@@ -7,14 +7,12 @@ import com.github.not.n0w.examer.model.entity.ChangeRequest;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Positive;
 import lombok.Data;
-import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 
 import static com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY;
 
 @Data
-@NoArgsConstructor
 public class ChangeRequestDto {
     @JsonProperty(access = READ_ONLY)
     private Long id;

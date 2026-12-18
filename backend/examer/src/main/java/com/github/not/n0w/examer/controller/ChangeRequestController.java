@@ -17,26 +17,26 @@ public class ChangeRequestController {
 
     @PostMapping("/cards/{cardId}/change-requests")
     @ResponseStatus(HttpStatus.CREATED)
-    public ChangeRequestDto proposeChangeRequest(@PathVariable("examId") Long examId,
-                                                 @PathVariable("cardId") Long cardId,
+    public ChangeRequestDto proposeChangeRequest(@PathVariable Long examId,
+                                                 @PathVariable Long cardId,
                                                  @Valid @RequestBody ChangeRequestDto dto) {
         return changeRequestService.proposeChangeRequest(examId, cardId, dto);
     }
 
     @GetMapping("/change-requests")
-    public List<ChangeRequestDto> getPendingChangeRequests(@PathVariable("examId") Long examId) {
+    public List<ChangeRequestDto> getPendingChangeRequests(@PathVariable Long examId) {
         return changeRequestService.getPendingChangeRequests(examId);
     }
 
     @PostMapping("/change-requests/{requestId}/apply")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void applyChangeRequest(@PathVariable("examId") Long examId, @PathVariable("requestId") Long requestId) {
+    public void applyChangeRequest(@PathVariable Long examId, @PathVariable Long requestId) {
         changeRequestService.applyChangeRequest(examId, requestId);
     }
 
     @PostMapping("/change-requests/{requestId}/reject")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void rejectChangeRequest(@PathVariable("examId") Long examId, @PathVariable("requestId") Long requestId) {
+    public void rejectChangeRequest(@PathVariable Long examId, @PathVariable Long requestId) {
         changeRequestService.rejectChangeRequest(examId, requestId);
     }
 }

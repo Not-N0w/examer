@@ -17,22 +17,20 @@ public class NoteController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public NoteDto addNote(@PathVariable("examId") Long examId,
-                           @PathVariable("cardId") Long cardId,
+    public NoteDto addNote(@PathVariable Long examId,
+                           @PathVariable Long cardId,
                            @Valid @RequestBody NoteDto dto) {
         return noteService.addNote(examId, cardId, dto);
     }
 
     @GetMapping
-    public List<NoteDto> getNotes(@PathVariable("examId") Long examId, @PathVariable("cardId") Long cardId) {
+    public List<NoteDto> getNotes(@PathVariable Long examId, @PathVariable Long cardId) {
         return noteService.getNotes(examId, cardId);
     }
 
     @DeleteMapping("/{noteId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteNote(@PathVariable("examId") Long examId,
-                           @PathVariable("cardId") Long cardId,
-                           @PathVariable("noteId") Long noteId) {
+    public void deleteNote(@PathVariable Long examId, @PathVariable Long cardId, @PathVariable Long noteId) {
         noteService.deleteNote(examId, cardId, noteId);
     }
 }
