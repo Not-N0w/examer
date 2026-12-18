@@ -9,14 +9,16 @@ import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.Named;
 import org.mapstruct.NullValuePropertyMappingStrategy;
-import org.mapstruct.ReportingPolicy;
 import org.springframework.util.StringUtils;
 
-@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
+import java.util.List;
+
+@Mapper(config = MappingConfig.class)
 public interface CardMapper {
     @Mapping(target = "examId", source = "exam.id")
     @Mapping(target = "authorId", source = "author.id")
     CardDto toDto(Card card);
+    List<CardDto> toDtos(List<Card> cards);
 
     @BeanMapping(ignoreByDefault = true)
     @Mapping(target = "exam", source = "member.exam")
