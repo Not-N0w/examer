@@ -3,28 +3,33 @@ package com.github.not.n0w.examer.model.entity;
 import jakarta.persistence.Column;
 import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapsId;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
-import lombok.Getter;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Setter;
+import lombok.ToString;
 import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.Generated;
 
 import java.time.Instant;
 
-@Getter
-@Setter
+@Data
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
+@ToString(onlyExplicitlyIncluded = true)
 @Entity
 @Table(name = "exam_member")
 @DynamicUpdate
 public class ExamMember {
 
+    @EqualsAndHashCode.Include
+    @ToString.Include
     @EmbeddedId
     @Setter(AccessLevel.NONE)
     private ExamMemberId id;
@@ -56,6 +61,14 @@ public class ExamMember {
     @Column(name = "joined_at", nullable = false, updatable = false)
     @Setter(AccessLevel.NONE)
     private Instant joinedAt;
+
+    public boolean isOwner() {
+        return role == Role.OWNER && exam.getOwner().getId().equals(id.userId());
+    }
+
+    public boolean canModerate() {
+        return role == Role.OWNER || role == Role.MODERATOR;
+    }
 
     public enum Role {
         OWNER, MODERATOR, MEMBER
