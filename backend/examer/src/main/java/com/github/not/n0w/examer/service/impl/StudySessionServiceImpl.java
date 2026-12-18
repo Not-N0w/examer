@@ -39,11 +39,7 @@ public class StudySessionServiceImpl implements StudySessionService {
     @Override
     public StudySessionDto startSession(Long examId) {
         Long userId = examAccess.currentUserId();
-        LocalDate today = studyDayRepository.getToday(userId);
-        if (!planItemRepository.existsByStudyDay_User_IdAndStudyDay_DayAndExam_Id(userId, today, examId)) {
-            examAccess.requireMember(examId);
-            studyDayService.generatePlan(userId);
-        }
+        LocalDate today = studyDayService.generatePlan(userId);
         PlanItem item = lockPlan(examId, userId, today);
         generationService.generateSession(item);
         return nextStep(item);
@@ -103,7 +99,7 @@ public class StudySessionServiceImpl implements StudySessionService {
     }
 
     private void requireStudyStage(Exam exam, LocalDate today) {
-        if (exam.getStage() != Exam.Stage.STUDYING || !today.isBefore(exam.getExamDate())) {
+        if (!exam.canStudyOn(today)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Exam is not available for study");
         }
     }
@@ -125,7 +121,7 @@ public class StudySessionServiceImpl implements StudySessionService {
         if (next == null) {
             item.setDone(true);
             StudyDay day = item.getStudyDay();
-            if (!planItemRepository.existsByStudyDay_IdAndDoneFalseAndIdNot(day.getId(), item.getId())) {
+            if (!planItemRepository.existsByStudyDay_IdAndDoneFalse(day.getId())) {
                 day.setStatus(StudyDay.Status.DONE);
             }
         } else {

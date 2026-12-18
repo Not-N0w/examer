@@ -47,6 +47,10 @@ public class Exam extends CreatedEntity {
     @JoinColumn(name = "owner_id", nullable = false)
     private User owner;
 
+    public boolean canStudyOn(LocalDate day) {
+        return stage == Stage.STUDYING && day.isBefore(examDate);
+    }
+
     public enum Stage {
         FILLING, STUDYING, FINISHED
     }

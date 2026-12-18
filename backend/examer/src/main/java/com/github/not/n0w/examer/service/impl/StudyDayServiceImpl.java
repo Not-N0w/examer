@@ -34,10 +34,10 @@ public class StudyDayServiceImpl implements StudyDayService {
     private final ExamAccess examAccess;
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public List<StudyDayDto> getCalendar(YearMonth month) {
         Long userId = examAccess.currentUserId();
-        LocalDate today = studyDayRepository.getToday(userId);
+        LocalDate today = generatePlan(userId);
         YearMonth selected = month == null ? YearMonth.from(today) : month;
         LocalDate start = selected.atDay(1);
         LocalDate end = selected.atEndOfMonth();
@@ -78,37 +78,30 @@ public class StudyDayServiceImpl implements StudyDayService {
             planItemRepository.deleteAll(items);
             day.setStatus(StudyDay.Status.DAY_OFF);
         }
-        if (!dayOff || !date.equals(today)) {
-            generatePlan(userId, members, today);
-        }
+        generatePlan(userId, members, today);
     }
 
     @Override
     @Transactional
-    public void generatePlan(Long userId) {
-        var members = examMemberRepository.findActiveByUserForUpdate(userId);
-        generatePlan(userId, members, studyDayRepository.getToday(userId));
+    public LocalDate generatePlan(Long userId) {
+        LocalDate today = studyDayRepository.getToday(userId);
+        generatePlan(userId, examMemberRepository.findActiveByUserForUpdate(userId), today);
+        return today;
     }
 
     private void generatePlan(Long userId, List<ExamMember> members, LocalDate today) {
-        if (members.isEmpty()) {
-            return;
-        }
+        studyDayRepository.markMissed(userId, today);
         StudyDay day = studyDayRepository.findByUser_IdAndDay(userId, today).orElseGet(StudyDay::new);
-        if (day.getStatus() == StudyDay.Status.DONE || day.getStatus() == StudyDay.Status.MISSED) {
+        if (day.getStatus() != StudyDay.Status.PLANNED) {
             return;
         }
         List<PlanItem> items = day.getId() == null ? List.of() : planItemRepository.findAllByStudyDay_Id(day.getId());
-        if (day.getStatus() == StudyDay.Status.DAY_OFF) {
-            planItemRepository.deleteAll(items.stream().filter(item -> !item.isDone()).toList());
-            return;
-        }
 
         int remaining = PlanItemService.DAILY_MINUTES;
         Map<Long, PlanItem> existing = new HashMap<>();
         for (PlanItem item : items) {
             existing.put(item.getExam().getId(), item);
-            if (item.started()) {
+            if (item.isDone() || (item.started() && item.getExam().canStudyOn(today))) {
                 remaining = Math.max(0, remaining - item.getMinutes());
             }
         }
@@ -118,13 +111,13 @@ public class StudyDayServiceImpl implements StudyDayService {
                 .thenComparing(m -> m.getId().examId()));
         for (ExamMember member : members) {
             Exam exam = member.getExam();
+            if (!exam.canStudyOn(today)) {
+                member.setAtRisk(false);
+                continue;
+            }
             PlanItem item = existing.getOrDefault(exam.getId(), new PlanItem());
             if (item.started()) {
                 existing.remove(exam.getId());
-                continue;
-            }
-            if (exam.getStage() != Exam.Stage.STUDYING || !exam.getExamDate().isAfter(today)) {
-                member.setAtRisk(false);
                 continue;
             }
 
@@ -153,5 +146,12 @@ public class StudyDayServiceImpl implements StudyDayService {
         }
 
         planItemRepository.deleteAll(existing.values().stream().filter(item -> !item.isDone()).toList());
+        if (day.getId() != null && !planItemRepository.existsByStudyDay_IdAndDoneFalse(day.getId())) {
+            if (items.stream().anyMatch(PlanItem::isDone)) {
+                day.setStatus(StudyDay.Status.DONE);
+            } else {
+                studyDayRepository.delete(day);
+            }
+        }
     }
 }

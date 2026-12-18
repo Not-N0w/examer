@@ -12,8 +12,6 @@ import java.util.Optional;
 public interface PlanItemRepository extends CrudRepository<PlanItem, Long> {
     List<PlanItem> findAllByStudyDay_Id(Long studyDayId);
 
-    boolean existsByStudyDay_User_IdAndStudyDay_DayAndExam_Id(Long userId, LocalDate day, Long examId);
-
     @Query(value = """
             select i.* from plan_item i join study_day d on d.id = i.study_day_id
             where d.user_id = :userId and d.day = :day and i.exam_id = :examId
@@ -27,7 +25,7 @@ public interface PlanItemRepository extends CrudRepository<PlanItem, Long> {
             """)
     Optional<PlanItem> findSession(Long userId, Long examId, LocalDate day);
 
-    boolean existsByStudyDay_IdAndDoneFalseAndIdNot(Long studyDayId, Long id);
+    boolean existsByStudyDay_IdAndDoneFalse(Long studyDayId);
 
     @Modifying
     @Query(value = """
