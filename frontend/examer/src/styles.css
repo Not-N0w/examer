@@ -1,0 +1,289 @@
+@import '@fontsource-variable/manrope';
+@import 'primeicons/primeicons.css';
+
+:root {
+  --ink: #20232b;
+  --accent: #245fd6;
+  color: var(--ink);
+  font:
+    16px/1.45 'Manrope Variable',
+    sans-serif;
+  background: #f9f9f6 radial-gradient(#d5d8de 1.1px, transparent 1.3px) center / 24px 24px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+h1 {
+  margin: 0 0 26px;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  letter-spacing: -0.035em;
+}
+
+.p-button {
+  min-height: 51px;
+  justify-content: center;
+  gap: 10px;
+  border: 2px solid var(--ink);
+  border-radius: 13px;
+  background: #f5f6f9;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  transition:
+    filter 120ms,
+    transform 120ms,
+    box-shadow 120ms;
+}
+
+app-auth button.p-button {
+  width: 100%;
+  min-height: 55px;
+  background: #66e790;
+  box-shadow: 3px 3px var(--ink);
+  font-size: 19px;
+}
+
+.p-button:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+
+.p-button:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.workspace {
+  width: min(1110px, 100% - 44px);
+  margin: 0 auto;
+  padding-bottom: 60px;
+  overflow-wrap: anywhere;
+}
+
+.workspace h1 {
+  margin: 0;
+  text-align: left;
+  font-size: clamp(30px, 4vw, 42px);
+}
+
+.workspace h2 {
+  margin: 0;
+  font-size: clamp(21px, 3vw, 25px);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+}
+
+.workspace .p-button {
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #fff;
+  text-decoration: none;
+  box-shadow: 2px 2px var(--ink);
+}
+
+.workspace .primary {
+  background: #66e790;
+}
+
+.workspace .active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.workspace [disabled] {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.panel {
+  background: #fff;
+  color: var(--ink);
+  padding: clamp(20px, 3vw, 30px);
+  border: 2.5px solid var(--ink);
+  border-radius: 20px;
+  box-shadow: 4px 5px var(--ink);
+}
+
+.toolbar,
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.toolbar {
+  justify-content: space-between;
+  margin-bottom: 26px;
+  gap: 18px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 99px;
+  font-size: 14px;
+  font-weight: 800;
+  background: #ffd057;
+}
+
+.badge.gray {
+  background: #f0f3f8;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+  gap: 10px;
+  margin-bottom: 16px;
+  text-decoration: none;
+  font-weight: 800;
+}
+
+.back:hover {
+  text-decoration: underline;
+}
+
+.empty {
+  padding: clamp(30px, 6vw, 68px) 20px;
+  text-align: center;
+}
+
+.empty p {
+  margin: 12px auto 0;
+  max-width: 500px;
+  color: #50576a;
+  line-height: 1.6;
+}
+
+.workspace form {
+  display: grid;
+  gap: 20px;
+}
+
+.workspace label {
+  font-weight: 800;
+}
+
+.workspace small {
+  color: #586175;
+  font-weight: 500;
+}
+
+.workspace input:not([hidden]),
+.workspace textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 7px;
+  padding: 12px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: #fafbfd;
+  font: inherit;
+  font-weight: 500;
+  color: inherit;
+  resize: vertical;
+}
+
+.workspace [role='alert'] {
+  color: #b51a36;
+  font-weight: 700;
+}
+
+@media (max-width: 520px) {
+  .workspace {
+    width: calc(100% - 34px);
+  }
+
+  .workspace .p-button {
+    padding: 9px 11px;
+    font-size: 14px;
+    gap: 7px;
+  }
+
+  .actions {
+    gap: 9px;
+  }
+}
+
+.workspace main a:not(.p-button) {
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.workspace .stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.workspace .inline {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.workspace .inline input {
+  padding: 9px 12px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  min-width: 0;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 12px;
+  border-bottom: 1px solid #d5d8de;
+  overflow-wrap: normal;
+}
+
+th {
+  background: #f0f3f8;
+}
+
+td a {
+  display: inline-block;
+  min-width: 140px;
+  overflow-wrap: anywhere;
+}
+
+.text {
+  white-space: pre-wrap;
+  line-height: 1.65;
+}
