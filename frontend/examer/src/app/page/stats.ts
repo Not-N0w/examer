@@ -26,12 +26,6 @@ import { CardStats, ExamStats, StudyService } from '../service/study.service';
       <div class="stack">
         <section class="panel">
           @if (stats.exams.length) {
-            <p>
-              <small
-                >Риск не успеть означает, что при текущих оценках не все карточки и повторения
-                помещаются в план до экзамена. Учитываются выходные и лимит 10 часов в день.</small
-              >
-            </p>
             <div class="table-wrap">
               <table>
                 <thead>

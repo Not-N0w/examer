@@ -57,3 +57,10 @@
     font-size: 14px;
   }
 }
+
+.status span {
+  animation: fade 350ms ease 5s forwards;
+}
+@keyframes fade {
+  to { opacity: 0; }
+}

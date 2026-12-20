@@ -71,8 +71,8 @@ app-auth button.p-button {
 }
 
 :focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 4px;
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
 }
 
 .workspace {
@@ -286,4 +286,15 @@ td a {
 .text {
   white-space: pre-wrap;
   line-height: 1.65;
+}
+
+input:focus,
+textarea:focus,
+.workspace input:not([hidden]):focus,
+.workspace textarea:focus,
+p-select.p-focus {
+  outline: none;
+  border-color: var(--ink);
+  background: white;
+  box-shadow: 0 0 0 3px #20232b20;
 }

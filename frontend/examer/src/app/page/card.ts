@@ -75,12 +75,6 @@ import { Answer, Progress, StudyService } from '../service/study.service';
               Коэффициент изучения — {{ d.progress.coef }} · Следующее повторение —
               {{ (d.progress.nextReview | date: 'dd.MM.yyyy') || 'не назначено' }}
             </p>
-            <p>
-              <small
-                >Интервал повторения зависит от коэффициента. Ниже 0,5 — 1 день, от 0,5 — 2 дня, от
-                0,75 — 4 дня, от 0,9 — 7 дней.</small
-              >
-            </p>
             @if (d.exam.stage === 'STUDYING' && d.card.answer) {
               <app-grade-form [busy]="busy()" (graded)="grade($event)" />
             }

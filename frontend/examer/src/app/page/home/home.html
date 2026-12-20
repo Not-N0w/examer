@@ -12,10 +12,7 @@
 @if (exams().length) {
   <section class="panel">
     <div class="toolbar">
-      <div>
-        <h2>Порядок подготовки</h2>
-        <small>Перетащите экзамен за маркер. Чем выше строка, тем выше приоритет.</small>
-      </div>
+      <h2>Приоритет подготовки</h2>
       <button pButton type="button" [disabled]="busy()" (click)="reset()">По дате</button>
     </div>
     <div
@@ -56,7 +53,13 @@
         </div>
       }
     </div>
-    <div class="status" role="status">{{ busy() ? 'Обновляем расписание…' : notice() }}</div>
+    <div class="status" role="status">
+      @if (busy()) {
+        Обновляем расписание…
+      } @else if (notice()) {
+        <span (animationend)="notice.set('')">{{ notice() }}</span>
+      }
+    </div>
   </section>
 } @else if (busy()) {
   <p role="status">Загрузка экзаменов…</p>

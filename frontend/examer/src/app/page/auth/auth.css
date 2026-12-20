@@ -63,17 +63,6 @@ input::placeholder {
   color: #717784;
 }
 
-input:focus {
-  outline: 3px solid #c9dbff;
-  outline-offset: 0;
-  border-color: var(--accent);
-  background: white;
-}
-
-#password {
-  padding-right: 50px;
-}
-
 .reveal {
   position: absolute;
   right: 5px;
@@ -85,8 +74,7 @@ input:focus {
   color: inherit;
 }
 
-.reveal:hover,
-.field:focus-within > i {
+.reveal:hover {
   color: var(--accent);
 }
 
