@@ -1,0 +1,69 @@
+<a class="back" routerLink="/"><i class="pi pi-arrow-left"></i> Мои экзамены</a>
+<section class="panel">
+  <h1>{{ creating ? 'Новый экзамен' : 'Присоединиться' }}</h1>
+  <form (ngSubmit)="submit()" (input)="error.set('')" ngNativeValidate>
+    @if (creating) {
+      <label
+        >Название экзамена
+        <input
+          pInputText
+          name="title"
+          [(ngModel)]="title"
+          required
+          maxlength="200"
+          placeholder="Например, базы данных"
+        />
+      </label>
+      <label
+        >Дата экзамена
+        <input pInputText name="examDate" [(ngModel)]="examDate" type="date" required />
+      </label>
+      <label
+        >Описание <small>необязательно</small>
+        <textarea
+          pTextarea
+          name="description"
+          rows="4"
+          [(ngModel)]="description"
+          placeholder="Какие темы войдут в экзамен?"
+        ></textarea>
+      </label>
+    } @else {
+      <label
+        >Код или ссылка-приглашение
+        <input
+          pInputText
+          name="invite"
+          [(ngModel)]="invite"
+          (input)="preview.set(null)"
+          required
+          [readOnly]="busy()"
+          autocomplete="off"
+          placeholder="Вставьте приглашение"
+        />
+      </label>
+      @if (preview(); as exam) {
+        <div class="preview">
+          <span class="badge">{{ stages[exam.stage] }}</span>
+          <h2>{{ exam.title }}</h2>
+          <p>Дата экзамена · {{ exam.examDate | date: 'dd.MM.yyyy' }}</p>
+        </div>
+      }
+    }
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    }
+    <button pButton class="primary" type="submit" [disabled]="busy()">
+      {{
+        busy()
+          ? 'Подождите…'
+          : creating
+            ? 'Создать экзамен'
+            : preview()
+              ? 'Присоединиться'
+              : 'Проверить приглашение'
+      }}
+      <i class="pi pi-arrow-right"></i>
+    </button>
+  </form>
+</section>

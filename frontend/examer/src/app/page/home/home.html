@@ -1,0 +1,72 @@
+<div class="toolbar">
+  <h1>{{ signedIn ? 'Мои экзамены' : 'Подготовка к экзаменам' }}</h1>
+  <div class="actions">
+    <a pButton routerLink="/join">Присоединиться</a>
+    <a pButton class="primary" routerLink="/create">Создать экзамен</a>
+  </div>
+</div>
+@if (error()) {
+  <p role="alert">{{ error() }}</p>
+  <button pButton (click)="load()">Обновить</button>
+}
+@if (exams().length) {
+  <section class="panel">
+    <div class="toolbar">
+      <div>
+        <h2>Порядок подготовки</h2>
+        <small>Перетащите экзамен за маркер. Чем выше строка, тем выше приоритет.</small>
+      </div>
+      <button pButton type="button" [disabled]="busy()" (click)="reset()">По дате</button>
+    </div>
+    <div
+      cdkDropList
+      [cdkDropListDisabled]="busy()"
+      (cdkDropListDropped)="move($event.previousIndex, $event.currentIndex)"
+    >
+      @for (exam of exams(); track exam.id; let i = $index) {
+        <div class="exam-row" cdkDrag cdkDragLockAxis="y" cdkDragPreviewContainer="parent">
+          <button
+            type="button"
+            class="handle"
+            cdkDragHandle
+            [attr.aria-label]="
+              'Приоритет ' +
+              (i + 1) +
+              '. ' +
+              exam.title +
+              '. Для перемещения используйте стрелки вверх и вниз.'
+            "
+            title="Перетащите или используйте стрелки ↑ и ↓"
+            (keydown.arrowup)="$event.preventDefault(); move(i, i - 1)"
+            (keydown.arrowdown)="$event.preventDefault(); move(i, i + 1)"
+          >
+            <span aria-hidden="true">⠿</span> {{ i + 1 }}
+          </button>
+          <div class="name">
+            <a [routerLink]="['/exams', exam.id]">{{ exam.title }}</a>
+            @if (exam.atRisk && exam.stage === 'STUDYING') {
+              <small>Есть риск не успеть</small>
+            }
+          </div>
+          <span class="date">{{ exam.examDate | date: 'dd.MM.yyyy' }}</span>
+          <span class="badge" [class.gray]="exam.stage === 'FINISHED'">{{
+            stages[exam.stage]
+          }}</span>
+          <span class="role">{{ roles[exam.role] }}</span>
+        </div>
+      }
+    </div>
+    <div class="status" role="status">{{ busy() ? 'Обновляем расписание…' : notice() }}</div>
+  </section>
+} @else if (busy()) {
+  <p role="status">Загрузка экзаменов…</p>
+} @else if (!error()) {
+  <section class="panel">
+    <h2>{{ signedIn ? 'Экзаменов пока нет' : 'Готовьтесь вместе' }}</h2>
+    <p>Создайте экзамен и пригласите одногруппников по ссылке или присоединитесь по коду.</p>
+    <p>
+      Соберите вопросы и ответы в карточках. Когда начнётся изучение, в календаре появится план
+      занятий, а в статистике — ваши результаты.
+    </p>
+  </section>
+}
