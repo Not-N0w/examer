@@ -1,4 +1,4 @@
-package com.github.not.n0w.examer.service.impl;
+package com.github.not.n0w.examer.service;
 
 import com.github.not.n0w.examer.model.dto.UserDto;
 import com.github.not.n0w.examer.model.entity.Card;
@@ -45,18 +45,38 @@ class ExamAccess {
                 .orElseThrow(() -> new AccessDeniedException("Active exam membership required"));
     }
 
+    ExamMember lockStudent(Long examId) {
+        var member = lockMember(examId);
+        requireStudyStage(member.getExam());
+        return member;
+    }
+
+    void requireStudyStage(Exam exam) {
+        if (!exam.canStudyNow()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Exam is not available for study");
+        }
+    }
+
+    ExamMember lockOwner(Long examId) {
+        ExamMember member = lockMember(examId);
+        if (!member.isOwner()) {
+            throw new AccessDeniedException("Only the owner can manage the exam");
+        }
+        return member;
+    }
+
     void requireOpenExam(Exam exam) {
         if (exam.getStage() == Exam.Stage.FINISHED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Exam is already finished");
         }
     }
 
-    Long requireCardReader(Long examId, Long cardId) {
-        Long userId = requireMember(examId).getId().userId();
+    ExamMember requireCardReader(Long examId, Long cardId) {
+        ExamMember member = requireMember(examId);
         if (!cardRepository.existsByIdAndExam_Id(cardId, examId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Card not found in exam");
         }
-        return userId;
+        return member;
     }
 
     Card requireCard(Long examId, Long cardId) {

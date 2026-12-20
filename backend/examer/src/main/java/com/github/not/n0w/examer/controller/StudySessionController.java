@@ -25,13 +25,13 @@ public class StudySessionController {
 
     @PostMapping("/{stepId}/learn")
     public StudySessionDto learnCard(@PathVariable Long examId, @PathVariable Long stepId) {
-        return studySessionService.learnCard(examId, stepId);
+        return studySessionService.advance(examId, stepId, null);
     }
 
     @PostMapping("/{stepId}/answer")
     public StudySessionDto answerCard(@PathVariable Long examId,
                                       @PathVariable Long stepId,
                                       @Valid @RequestBody CardAnswerDto answer) {
-        return studySessionService.answerCard(examId, stepId, answer);
+        return studySessionService.advance(examId, stepId, answer);
     }
 }

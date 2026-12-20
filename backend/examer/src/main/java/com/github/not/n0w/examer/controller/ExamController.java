@@ -4,6 +4,7 @@ import com.github.not.n0w.examer.model.dto.ExamDto;
 import com.github.not.n0w.examer.model.dto.ExamInviteDto;
 import com.github.not.n0w.examer.model.dto.ExamPreviewDto;
 import com.github.not.n0w.examer.model.dto.ExamPriorityDto;
+import com.github.not.n0w.examer.model.dto.ExamStatsDto;
 import com.github.not.n0w.examer.service.ExamService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
@@ -26,6 +27,11 @@ public class ExamController {
     @GetMapping
     public List<ExamDto> getExams() {
         return examService.getExams();
+    }
+
+    @GetMapping("/stats")
+    public List<ExamStatsDto> getExamStats(@RequestParam(required = false) Long examId) {
+        return examService.getExamStats(examId);
     }
 
     @GetMapping("/{examId}")
@@ -58,6 +64,23 @@ public class ExamController {
     @ResponseStatus(HttpStatus.CREATED)
     public ExamDto createExam(@Valid @RequestBody ExamDto dto) {
         return examService.createExam(dto);
+    }
+
+    @PatchMapping("/{examId}")
+    public ExamDto updateExam(@PathVariable Long examId, @Valid @RequestBody ExamDto dto) {
+        return examService.updateExam(examId, dto);
+    }
+
+    @DeleteMapping("/{examId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteExam(@PathVariable Long examId) {
+        examService.deleteExam(examId);
+    }
+
+    @DeleteMapping("/priority")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetPriorities() {
+        examService.resetPriorities();
     }
 
     @PatchMapping("/priority")
