@@ -1,8 +1,8 @@
-import { Component, inject, input, signal, viewChild } from '@angular/core';
+import { Component, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Textarea } from 'primeng/textarea';
 import { AuthService } from '../service/auth.service';
-import { ExamService, Note } from '../service/exam.service';
+import { ChangeRequest, ExamService, Note } from '../service/exam.service';
 import { Confirmation, Modal } from './modal';
 import { RequestState } from './request-state';
 
@@ -176,6 +176,7 @@ export class CardNotes extends RequestState {
   readonly examId = input.required<number>();
   readonly cardId = input.required<number>();
   readonly canPropose = input(true);
+  readonly proposed = output<ChangeRequest>();
   private readonly confirmation = viewChild.required(Confirmation);
   private readonly api = inject(ExamService);
   protected readonly auth = inject(AuthService);
@@ -205,7 +206,8 @@ export class CardNotes extends RequestState {
   }
 
   protected propose(noteId: number) {
-    this.run(this.api.propose(this.examId(), this.cardId(), { noteId }), () => {
+    this.run(this.api.propose(this.examId(), this.cardId(), { noteId }), (request) => {
+      this.proposed.emit(request);
       this.notes.update((notes) =>
         notes.map((note) => (note.id === noteId ? { ...note, status: 'PROPOSED' } : note)),
       );

@@ -301,9 +301,13 @@ export class ExamPage extends RequestState {
     }
     if (answer === card.answer?.trim()) return this.error.set('Измените ответ перед отправкой.');
     this.run(this.api.propose(this.id, card.id, { newAnswer: answer }), (request) => {
-      if (this.exam()?.role !== 'MEMBER') this.requests.update((items) => [...items, request]);
+      this.addRequest(request);
       this.done('Запрос отправлен на рассмотрение.');
     });
+  }
+
+  protected addRequest(request: ChangeRequest) {
+    if (this.exam()?.role !== 'MEMBER') this.requests.update((items) => [...items, request]);
   }
 
   protected review(request: ChangeRequest, decision: 'apply' | 'reject') {

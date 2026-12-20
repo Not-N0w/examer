@@ -207,7 +207,12 @@
                   }
                 }
               </div>
-              <app-card-notes [examId]="item.id" [cardId]="card.id" [canPropose]="editable" />
+              <app-card-notes
+                [examId]="item.id"
+                [cardId]="card.id"
+                [canPropose]="editable"
+                (proposed)="addRequest($event)"
+              />
             }
           </div>
         </article>
