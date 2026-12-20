@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../service/auth.service';
+import { CardNotes } from '../../component/card-notes';
 import { Avatar } from '../../component/avatar';
 import { Confirmation, Modal } from '../../component/modal';
 import { ExamDate } from '../../component/exam-date';
@@ -39,6 +40,7 @@ type Action = 'exam' | 'invite' | 'card' | 'answer' | 'request' | 'format';
     Textarea,
     Popover,
     Avatar,
+    CardNotes,
   ],
   templateUrl: './exam.html',
   styleUrl: './exam.css',
@@ -52,6 +54,7 @@ export class ExamPage extends RequestState {
   protected readonly stages = stages;
   protected readonly roles = roles;
   protected readonly exam = signal<Exam | null>(null);
+  protected readonly expanded = signal(new Set<number>());
   protected readonly cards = signal<Card[]>([]);
   protected readonly members = signal<Member[]>([]);
   protected readonly requests = signal<ChangeRequest[]>([]);
@@ -121,6 +124,13 @@ export class ExamPage extends RequestState {
 
   private localDay() {
     return new Intl.DateTimeFormat('sv-SE', { timeZone: this.auth.timezone() }).format(new Date());
+  }
+
+  protected toggleCard(id: number) {
+    const open = new Set(this.expanded());
+    if (open.has(id)) open.delete(id);
+    else open.add(id);
+    this.expanded.set(open);
   }
 
   protected load() {

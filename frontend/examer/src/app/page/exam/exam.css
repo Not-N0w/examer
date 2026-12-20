@@ -20,7 +20,63 @@ article {
   margin-bottom: 22px;
 }
 
-article .actions {
+.question {
+  margin-bottom: 12px;
+  background: white;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 2px 2px var(--ink);
+}
+.question-toggle {
+  width: 100%;
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  padding: 16px;
+  border: 0;
+  border-radius: 12px;
+  background: white;
+  text-align: left;
+  color: inherit;
+  font-size: clamp(16px, 2vw, 19px);
+  font-weight: 800;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.question-toggle:hover {
+  background: #f5f6f9;
+}
+.number {
+  min-width: 32px;
+  padding: 6px;
+  text-align: center;
+  font-size: 14px;
+  background: #edf0f5;
+  border-radius: 9px;
+}
+.question-toggle[aria-expanded='true'] .number {
+  background: #b7f4cc;
+}
+.question-toggle i {
+  transition: transform 150ms;
+}
+.question-toggle[aria-expanded='true'] i {
+  transform: rotate(180deg);
+}
+.answer {
+  padding: 0 18px 18px;
+}
+.answer .actions {
+  margin-top: 16px;
+}
+.answer app-card-notes {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #d5d8de;
+}
+
+article.panel .actions {
   border-top: 2px dashed #d1d4db;
   padding-top: 17px;
   margin-top: 20px;

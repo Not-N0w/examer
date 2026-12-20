@@ -149,45 +149,65 @@
         }
       </div>
       @for (card of results(); track card.id; let i = $index) {
-        <article class="panel">
-          <h2>{{ i + 1 }}. {{ card.question }}</h2>
-          <small
-            >{{ card.minutesToLearn }} мин
-            @if (card.fixed) {
-              · Исправлено
-            }
-          </small>
-          <p class="text">{{ card.answer || 'Ответ пока не добавлен.' }}</p>
-          <div class="actions">
-            <a [routerLink]="['/exams', item.id, 'cards', card.id]">Открыть карточку</a>
-            @if (editable) {
-              @if (filling && !card.answer) {
-                <button class="quiet" [disabled]="busy()" (click)="open('answer', card)">
-                  Добавить ответ
-                </button>
-              }
-              @if (moderator) {
-                <button
-                  class="quiet more"
-                  aria-label="Действия с карточкой"
-                  title="Действия с карточкой"
-                  [disabled]="busy()"
-                  (click)="cardMenu.toggle($event)"
-                >
-                  <i class="pi pi-ellipsis-h"></i>
-                </button>
-                <p-popover #cardMenu ariaLabel="Действия с карточкой">
-                  <div class="menu" (click)="cardMenu.hide()">
-                    <button (click)="open('card', card)">Изменить</button>
-                    <button (click)="open('request', card)">Предложить правку</button>
-                    <button class="danger" (click)="remove(card)">Удалить</button>
-                  </div>
-                </p-popover>
-              } @else {
-                <button class="quiet" [disabled]="busy()" (click)="open('request', card)">
-                  Предложить правку
-                </button>
-              }
+        @let open = expanded().has(card.id);
+        <article class="question">
+          <h2>
+            <button
+              type="button"
+              class="question-toggle"
+              [attr.aria-expanded]="open"
+              [attr.aria-controls]="'answer-' + card.id"
+              (click)="toggleCard(card.id)"
+            >
+              <span class="number">{{ i + 1 }}</span>
+              <span>{{ card.question }}</span>
+              <i class="pi pi-chevron-down" aria-hidden="true"></i>
+            </button>
+          </h2>
+          <div class="answer" [id]="'answer-' + card.id" [hidden]="!open">
+            @if (open) {
+              <small
+                >{{ card.minutesToLearn }} мин
+                @if (card.fixed) {
+                  · Исправлено
+                }
+              </small>
+              <p class="text">{{ card.answer || 'Ответ пока не добавлен.' }}</p>
+              <div class="actions">
+                <a class="soft" [routerLink]="['/exams', item.id, 'cards', card.id]"
+                  >Открыть карточку <i class="pi pi-arrow-right"></i
+                ></a>
+                @if (editable) {
+                  @if (filling && !card.answer) {
+                    <button class="quiet" [disabled]="busy()" (click)="open('answer', card)">
+                      Добавить ответ
+                    </button>
+                  }
+                  @if (moderator) {
+                    <button
+                      class="quiet more"
+                      aria-label="Действия с карточкой"
+                      title="Действия с карточкой"
+                      [disabled]="busy()"
+                      (click)="cardMenu.toggle($event)"
+                    >
+                      <i class="pi pi-ellipsis-h"></i>
+                    </button>
+                    <p-popover #cardMenu ariaLabel="Действия с карточкой">
+                      <div class="menu" (click)="cardMenu.hide()">
+                        <button (click)="open('card', card)">Изменить</button>
+                        <button (click)="open('request', card)">Предложить правку</button>
+                        <button class="danger" (click)="remove(card)">Удалить</button>
+                      </div>
+                    </p-popover>
+                  } @else {
+                    <button class="quiet" [disabled]="busy()" (click)="open('request', card)">
+                      Предложить правку
+                    </button>
+                  }
+                }
+              </div>
+              <app-card-notes [examId]="item.id" [cardId]="card.id" [canPropose]="editable" />
             }
           </div>
         </article>
