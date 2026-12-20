@@ -15,17 +15,76 @@ services:
       retries: 12
       start_period: 10s
 
+  minio:
+    image: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z
+    command: server /data --console-address ":9001"
+    env_file:
+      - ./env/minio.env
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - minio_data:/data
+
+  minio-init:
+    image: quay.io/minio/mc
+    depends_on:
+      - minio
+    env_file:
+      - ./env/minio.env
+      - ./env/avatars.env
+    volumes:
+      - ./env/avatars-policy.json:/avatars-policy.json:ro
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        attempt=0
+        until mc alias set storage http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}"; do
+          attempt=$$((attempt + 1))
+          [ "$$attempt" -lt 30 ] || exit 1
+          sleep 2
+        done
+        mc mb --ignore-existing storage/avatars
+        mc admin policy create storage avatar-policy /avatars-policy.json
+        mc admin user add storage "$${MINIO_ACCESS_KEY}" "$${MINIO_SECRET_KEY}"
+        case "$$(mc admin user info storage "$${MINIO_ACCESS_KEY}")" in
+          *avatar-policy*) ;;
+          *) mc admin policy attach storage avatar-policy --user "$${MINIO_ACCESS_KEY}" ;;
+        esac
+
   backend:
     build: ./backend/examer
     container_name: examer-backend
     env_file:
       - ./env/db.env
       - ./env/backend.env
+      - ./env/avatars.env
+    environment:
+      MINIO_ENDPOINT: http://minio:9000
     depends_on:
       db:
         condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
     ports:
       - "8080:8080"
 
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./frontend/examer/dist/examer/browser:/srv:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+
 volumes:
   db_data:
+  minio_data:
+  caddy_data:
+  caddy_config:
