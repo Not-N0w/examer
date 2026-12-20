@@ -54,6 +54,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST,
                                 "/api/auth/public/login",
                                 "/api/auth/public/register",
+                                "/api/auth/public/register/code",
                                 "/api/auth/public/refresh").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e.authenticationEntryPoint(
