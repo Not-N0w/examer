@@ -1,6 +1,6 @@
 package com.github.not.n0w.examer.service;
 
-import com.github.not.n0w.examer.mapper.StudySessionMapper;
+import com.github.not.n0w.examer.mapper.CardMapper;
 import com.github.not.n0w.examer.model.dto.CardAnswerDto;
 import com.github.not.n0w.examer.model.dto.StudySessionDto;
 import com.github.not.n0w.examer.model.entity.ExamMember;
@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -29,7 +30,7 @@ public class StudySessionService {
     private final StudySessionStepRepository stepRepository;
     private final StudyDayService studyDayService;
     private final CardAnswerService cardAnswerService;
-    private final StudySessionMapper sessionMapper;
+    private final CardMapper cardMapper;
 
     public StudySessionDto startSession(Long examId) {
         Long userId = examAccess.currentUserId();
@@ -66,7 +67,7 @@ public class StudySessionService {
         PlanItem item = planItemRepository.findSession(userId, examId, today)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No session for today"));
         examAccess.requireStudyStage(item.getExam());
-        return sessionMapper.toDto(item, item.isDone() ? null : currentStep(item));
+        return toDto(item, item.isDone() ? null : currentStep(item));
     }
 
     public StudySessionDto advance(Long examId, Long stepId, CardAnswerDto answer) {
@@ -83,8 +84,21 @@ public class StudySessionService {
         if (answer != null) {
             cardAnswerService.recordAnswer(member, step.getCard().getId(), answer);
         }
-        item.setSessionStep(step.getStepNumber() + 1);
+        item.setSessionStep((requiresGrade ? step.getStepNumber() : item.cardCount()) + 1);
         return nextStep(item);
+    }
+
+    private StudySessionDto toDto(PlanItem item, StudySessionStep step) {
+        var phase = step == null ? null : step.getPhase();
+        boolean learning = phase == StudySessionStep.Phase.LEARN;
+        int grouped = Math.max(0, item.getNewCards() - 1);
+        int offset = phase == StudySessionStep.Phase.MIXED ? grouped : 0;
+        return new StudySessionDto(item.getId(), item.getExam().getId(), item.getStudyDay().getDay(),
+                item.getReviewCards(), item.getNewCards(), 2 * item.cardCount() - grouped,
+                step == null ? null : step.getId(), step == null ? null : step.getStepNumber() - offset,
+                phase, step == null || learning ? null : cardMapper.toDto(step.getCard()),
+                learning ? cardMapper.toDtos(stepRepository.findLearningCards(item.getId(), step.getStepNumber()))
+                        : List.of(), item.isDone());
     }
 
     private PlanItem lockPlan(ExamMember member, LocalDate today) {
@@ -123,6 +137,6 @@ public class StudySessionService {
         } else {
             item.setSessionStep(next.getStepNumber());
         }
-        return sessionMapper.toDto(item, next);
+        return toDto(item, next);
     }
 }

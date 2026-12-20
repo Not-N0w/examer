@@ -10,6 +10,16 @@ import { Session, StudyService } from '../service/study.service';
 
 @Component({
   imports: [RouterLink, ButtonDirective, DatePipe, GradeForm],
+  styles: `
+    article {
+      padding: 20px 0;
+      border-top: 1px solid #d5d8de;
+      margin-top: 14px;
+    }
+    h3 {
+      margin: 0;
+    }
+  `,
   template: `
     <a class="back" [routerLink]="['/exams', id]">← К экзамену</a>
     <div class="toolbar">
@@ -36,26 +46,24 @@ import { Session, StudyService } from '../service/study.service';
         @if (s.done) {
           <h2>Занятие завершено</h2>
           <p><a [routerLink]="['/exams', id, 'stats']">Посмотреть результаты</a></p>
+        } @else if (s.phase === 'LEARN') {
+          <h2>Новые вопросы</h2>
+          @for (card of s.learningCards; track card.id; let i = $index) {
+            <article>
+              <h3>{{ i + 1 }}. {{ card.question }}</h3>
+              <p class="text">{{ card.answer }}</p>
+              <a [routerLink]="['/exams', id, 'cards', card.id]">Заметки и прогресс</a>
+            </article>
+          }
+          <button pButton class="primary" [disabled]="busy()" (click)="advance()">
+            Перейти к самопроверке <i class="pi pi-arrow-right"></i>
+          </button>
         } @else if (s.card; as card) {
-          <p>
-            {{
-              s.phase === 'LEARN'
-                ? 'Изучение'
-                : s.phase === 'REVIEW'
-                  ? 'Повторение'
-                  : 'Самопроверка'
-            }}
-          </p>
+          <p>{{ s.phase === 'REVIEW' ? 'Повторение' : 'Самопроверка' }}</p>
           <h2>{{ card.question }}</h2>
-          @if (s.phase === 'LEARN' || revealed()) {
+          @if (revealed()) {
             <p class="text">{{ card.answer }}</p>
-            @if (s.phase === 'LEARN') {
-              <button pButton class="primary" [disabled]="busy()" (click)="advance()">
-                Изучено
-              </button>
-            } @else {
-              <app-grade-form [busy]="busy()" (graded)="advance($event)" />
-            }
+            <app-grade-form [busy]="busy()" (graded)="advance($event)" />
             <p><a [routerLink]="['/exams', id, 'cards', card.id]">Заметки и прогресс</a></p>
           } @else {
             <p>Вспомните ответ и сравните его с карточкой.</p>
@@ -84,6 +92,7 @@ export class SessionPage extends RequestState {
 
   private readonly show = (session: Session | null) => {
     this.revealed.set(false);
+    if (this.session()?.phase === 'LEARN') window.scrollTo(0, 0);
     this.session.set(session);
   };
 

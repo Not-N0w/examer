@@ -28,6 +28,7 @@ export interface Session {
   stepNumber: number | null;
   phase: 'LEARN' | 'REVIEW' | 'MIXED' | null;
   card: Card | null;
+  learningCards: Card[];
   done: boolean;
 }
 

@@ -1,40 +1,36 @@
 import { Component, input, output } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ButtonDirective } from 'primeng/button';
-import { InputText } from 'primeng/inputtext';
 
 @Component({
   selector: 'app-grade-form',
-  imports: [FormsModule, ButtonDirective, InputText],
+  imports: [ButtonDirective],
   template: `
-    <form class="inline" (ngSubmit)="submit()" ngNativeValidate>
-      <label
-        >Оценка ответа от 0 до 1
-        <input
-          pInputText
-          name="grade"
-          type="number"
-          min="0"
-          max="1"
-          step="0.01"
-          [(ngModel)]="grade"
-          required
-          placeholder="0,75"
-          [disabled]="busy()"
-        />
-      </label>
-      <button pButton class="primary" type="submit" [disabled]="busy()">Сохранить оценку</button>
-    </form>
+    <div class="actions" role="group" aria-label="Оценка ответа">
+      <button pButton type="button" class="poor" [disabled]="busy()" (click)="graded.emit(0)">
+        Плохо
+      </button>
+      <button pButton type="button" [disabled]="busy()" (click)="graded.emit(0.5)">
+        Нормально
+      </button>
+      <button pButton type="button" class="primary" [disabled]="busy()" (click)="graded.emit(1)">
+        Отлично
+      </button>
+    </div>
+  `,
+  styles: `
+    .actions .poor {
+      background: #ffe2dc;
+    }
+    @media (max-width: 440px) {
+      .actions button {
+        flex: 1;
+        padding-inline: 5px;
+        font-size: 13px;
+      }
+    }
   `,
 })
 export class GradeForm {
   readonly busy = input.required<boolean>();
   readonly graded = output<number>();
-  protected grade: number | null = null;
-
-  protected submit() {
-    if (this.grade === null || this.busy()) return;
-    this.graded.emit(this.grade);
-    this.grade = null;
-  }
 }
