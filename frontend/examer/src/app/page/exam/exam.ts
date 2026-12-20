@@ -9,6 +9,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
+import { Popover } from 'primeng/popover';
 import { Textarea } from 'primeng/textarea';
 import { forkJoin, interval, of, switchMap } from 'rxjs';
 import {
@@ -22,7 +23,7 @@ import {
 } from '../../service/exam.service';
 
 type Tab = 'cards' | 'members' | 'requests';
-type Action = 'exam' | 'invite' | 'card' | 'answer' | 'request';
+type Action = 'exam' | 'invite' | 'card' | 'answer' | 'request' | 'format';
 
 @Component({
   imports: [
@@ -34,6 +35,7 @@ type Action = 'exam' | 'invite' | 'card' | 'answer' | 'request';
     ButtonDirective,
     InputText,
     Textarea,
+    Popover,
     Avatar,
   ],
   templateUrl: './exam.html',
@@ -74,6 +76,8 @@ export class ExamPage extends RequestState {
     switch (this.action) {
       case 'exam':
         return 'Изменить экзамен';
+      case 'format':
+        return 'Формат файла с вопросами';
       case 'invite':
         return 'Пригласить участников';
       case 'card':

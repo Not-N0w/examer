@@ -26,51 +26,71 @@
     }
     <div class="actions">
       @if (item.stage === 'STUDYING') {
-        <a pButton class="primary" [routerLink]="['/exams', item.id, 'session']"
-          >Занятие на сегодня</a
-        >
-      }
-      @if (!filling) {
-        <a pButton [routerLink]="['/exams', item.id, 'stats']">Статистика экзамена</a>
-      }
-      @if (owner && editable) {
-        <button pButton [disabled]="busy()" (click)="nextStage(item)">
-          {{ filling ? 'Начать изучение' : 'Завершить экзамен' }}
+        <a pButton class="primary" [routerLink]="['/exams', item.id, 'session']">
+          <i class="pi pi-play"></i> Занятие на сегодня
+        </a>
+      } @else if (owner && filling) {
+        <button pButton class="primary" [disabled]="busy()" (click)="nextStage(item)">
+          Начать изучение
         </button>
       }
-      <button pButton [disabled]="busy()" (click)="open('invite')">Пригласить</button>
-      @if (owner && editable) {
-        <button pButton [disabled]="busy()" (click)="editExam(item)">Изменить экзамен</button>
+      @if (!filling) {
+        <a class="quiet" [routerLink]="['/exams', item.id, 'stats']">
+          <i class="pi pi-chart-bar"></i> Статистика
+        </a>
       }
-      <button pButton [disabled]="busy()" (click)="leave()">Выйти из экзамена</button>
-      @if (owner) {
-        <button pButton [disabled]="busy()" (click)="deleteExam()">Удалить экзамен</button>
-      }
+      <button class="quiet" [disabled]="busy()" (click)="open('invite')">
+        <i class="pi pi-user-plus"></i> Пригласить
+      </button>
+      <button
+        class="quiet more"
+        [disabled]="busy()"
+        aria-label="Действия с экзаменом"
+        title="Действия с экзаменом"
+        (click)="options.toggle($event)"
+      >
+        <i class="pi pi-ellipsis-h"></i>
+      </button>
+      <p-popover #options ariaLabel="Действия с экзаменом">
+        <div class="menu" (click)="options.hide()">
+          @if (owner && editable) {
+            <button (click)="editExam(item)">Изменить экзамен</button>
+            @if (!filling) {
+              <button (click)="nextStage(item)">Завершить экзамен</button>
+            }
+          }
+          <button (click)="leave()">Выйти из экзамена</button>
+          @if (owner) {
+            <button class="danger" (click)="deleteExam()">Удалить экзамен</button>
+          }
+        </div>
+      </p-popover>
     </div>
   </section>
 
-  <div class="toolbar">
-    <nav class="actions" aria-label="Разделы экзамена">
-      <button pButton [class.active]="tab === 'cards'" (click)="tab = 'cards'">
-        Карточки ({{ cards().length }})
+  <div class="sections">
+    <nav aria-label="Разделы экзамена">
+      <button [attr.aria-pressed]="tab === 'cards'" (click)="tab = 'cards'">
+        Карточки <small>{{ cards().length }}</small>
       </button>
-      <button pButton [class.active]="tab === 'members'" (click)="tab = 'members'">
-        Участники ({{ members().length }})
+      <button [attr.aria-pressed]="tab === 'members'" (click)="tab = 'members'">
+        Участники <small>{{ members().length }}</small>
       </button>
       @if (moderator) {
-        <button pButton [class.active]="tab === 'requests'" (click)="tab = 'requests'">
-          Запросы ({{ requests().length }})
+        <button [attr.aria-pressed]="tab === 'requests'" (click)="tab = 'requests'">
+          Запросы <small>{{ requests().length }}</small>
         </button>
       }
     </nav>
-    <div class="actions">
-      <button pButton [disabled]="busy()" (click)="load()">Обновить</button>
-      @if (tab === 'cards' && editable && (filling || moderator)) {
-        <button pButton class="primary" [disabled]="busy()" (click)="open('card')">
-          Добавить карточку
-        </button>
-      }
-    </div>
+    <button
+      class="quiet"
+      title="Обновить"
+      aria-label="Обновить"
+      [disabled]="busy()"
+      (click)="load()"
+    >
+      <i class="pi pi-refresh" [class.pi-spin]="busy()"></i>
+    </button>
   </div>
 
   @if (notice()) {
@@ -83,8 +103,22 @@
   @switch (tab) {
     @case ('cards') {
       <div class="actions files">
-        <button pButton [disabled]="busy() || !cards().length" (click)="download()">
-          Скачать билеты (.txt)
+        <input
+          pInputText
+          type="search"
+          aria-label="Поиск по вопросам и ответам"
+          placeholder="Поиск по вопросам и ответам"
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+        />
+        <button
+          class="quiet"
+          aria-label="Скачать билеты"
+          title="Скачать билеты (.txt)"
+          [disabled]="busy() || !cards().length"
+          (click)="download()"
+        >
+          <i class="pi pi-download"></i>
         </button>
         @if (editable && (filling || moderator)) {
           <input
@@ -94,22 +128,27 @@
             accept=".txt,text/plain"
             (change)="importQuestions(file)"
           />
-          <button pButton [disabled]="busy()" (click)="file.click()">Загрузить вопросы</button>
-          <small>Файл .txt в UTF-8, один вопрос на строку</small>
-        }
-      </div>
-      <div class="inline">
-        <label
-          >Поиск по вопросам и ответам
-          <input
-            pInputText
-            type="search"
-            [ngModel]="search()"
-            (ngModelChange)="search.set($event)"
-          />
-        </label>
-        @if (search()) {
-          <button pButton type="button" (click)="search.set('')">Сбросить</button>
+          <div class="import">
+            <button
+              class="quiet"
+              [disabled]="busy()"
+              (click)="file.click()"
+              title="Загрузить вопросы"
+            >
+              <i class="pi pi-upload"></i> Импорт
+            </button>
+            <button
+              class="quiet info"
+              (click)="open('format')"
+              aria-label="Формат файла с вопросами"
+              title="Формат файла"
+            >
+              <i class="pi pi-info-circle"></i>
+            </button>
+          </div>
+          <button pButton class="primary" [disabled]="busy()" (click)="open('card')">
+            <i class="pi pi-plus"></i> Карточка
+          </button>
         }
       </div>
       @for (card of results(); track card.id; let i = $index) {
@@ -123,19 +162,34 @@
           </small>
           <p class="text">{{ card.answer || 'Ответ пока не добавлен.' }}</p>
           <div class="actions">
-            <a pButton [routerLink]="['/exams', item.id, 'cards', card.id]">Открыть карточку</a>
+            <a [routerLink]="['/exams', item.id, 'cards', card.id]">Открыть карточку</a>
             @if (editable) {
               @if (filling && !card.answer) {
-                <button pButton class="primary" [disabled]="busy()" (click)="open('answer', card)">
+                <button class="quiet" [disabled]="busy()" (click)="open('answer', card)">
                   Добавить ответ
                 </button>
               }
-              <button pButton [disabled]="busy()" (click)="open('request', card)">
-                Предложить правку
-              </button>
               @if (moderator) {
-                <button pButton [disabled]="busy()" (click)="open('card', card)">Изменить</button>
-                <button pButton [disabled]="busy()" (click)="remove(card)">Удалить</button>
+                <button
+                  class="quiet more"
+                  aria-label="Действия с карточкой"
+                  title="Действия с карточкой"
+                  [disabled]="busy()"
+                  (click)="cardMenu.toggle($event)"
+                >
+                  <i class="pi pi-ellipsis-h"></i>
+                </button>
+                <p-popover #cardMenu ariaLabel="Действия с карточкой">
+                  <div class="menu" (click)="cardMenu.hide()">
+                    <button (click)="open('card', card)">Изменить</button>
+                    <button (click)="open('request', card)">Предложить правку</button>
+                    <button class="danger" (click)="remove(card)">Удалить</button>
+                  </div>
+                </p-popover>
+              } @else {
+                <button class="quiet" [disabled]="busy()" (click)="open('request', card)">
+                  Предложить правку
+                </button>
               }
             }
           </div>
@@ -238,7 +292,13 @@
     [error]="error()"
     (closed)="action = null; error.set('')"
   >
-    @if (action === 'exam') {
+    @if (action === 'format') {
+      <p>
+        Сохраните вопросы в текстовом файле .txt с кодировкой UTF-8. Каждый вопрос начинайте с новой
+        строки.
+      </p>
+      <pre>Что такое транзакция?&#10;Какие бывают типы индексов?&#10;Что такое внешний ключ?</pre>
+    } @else if (action === 'exam') {
       <form (ngSubmit)="saveExam()" ngNativeValidate>
         <label
           >Название<input pInputText name="title" [(ngModel)]="title" required maxlength="200"
