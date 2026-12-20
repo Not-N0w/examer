@@ -303,14 +303,7 @@
         <label
           >Название<input pInputText name="title" [(ngModel)]="title" required maxlength="200"
         /></label>
-        <label
-          >Дата экзамена<input
-            pInputText
-            name="examDate"
-            type="date"
-            [(ngModel)]="examDate"
-            required
-        /></label>
+        <app-exam-date [(value)]="examDate" />
         <small>При изменении даты расписание всех участников обновится.</small>
         <div class="actions">
           <button pButton class="primary" type="submit" [disabled]="busy()">Сохранить</button>

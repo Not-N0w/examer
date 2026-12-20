@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../service/auth.service';
 import { Avatar } from '../../component/avatar';
 import { Confirmation, Modal } from '../../component/modal';
+import { ExamDate } from '../../component/exam-date';
 import { RequestState } from '../../component/request-state';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -27,6 +28,7 @@ type Action = 'exam' | 'invite' | 'card' | 'answer' | 'request' | 'format';
 
 @Component({
   imports: [
+    ExamDate,
     Confirmation,
     Modal,
     DatePipe,
@@ -168,6 +170,7 @@ export class ExamPage extends RequestState {
   }
 
   protected saveExam() {
+    if (!this.examDate) return this.error.set('Введите дату в формате ДД.ММ.ГГГГ.');
     if (!this.title.trim()) return this.error.set('Введите название экзамена.');
     this.run(this.api.update(this.id, this.title.trim(), this.examDate), (exam) => {
       this.exam.set(exam);

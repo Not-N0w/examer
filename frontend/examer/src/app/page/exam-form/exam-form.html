@@ -14,10 +14,7 @@
           placeholder="Например, базы данных"
         />
       </label>
-      <label
-        >Дата экзамена
-        <input pInputText name="examDate" [(ngModel)]="examDate" type="date" required />
-      </label>
+      <app-exam-date [(value)]="examDate" />
       <label
         >Описание <small>необязательно</small>
         <textarea

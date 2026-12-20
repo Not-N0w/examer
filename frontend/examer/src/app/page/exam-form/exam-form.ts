@@ -5,11 +5,12 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
 import { Textarea } from 'primeng/textarea';
+import { ExamDate } from '../../component/exam-date';
 import { RequestState } from '../../component/request-state';
 import { Exam, ExamPreview, ExamService, stages } from '../../service/exam.service';
 
 @Component({
-  imports: [DatePipe, FormsModule, RouterLink, ButtonDirective, InputText, Textarea],
+  imports: [ExamDate, DatePipe, FormsModule, RouterLink, ButtonDirective, InputText, Textarea],
   templateUrl: './exam-form.html',
   styles: `
     :host {
@@ -53,6 +54,7 @@ export class ExamForm extends RequestState {
   protected submit() {
     const open = (exam: Exam) => this.router.navigate(['/exams', exam.id], { replaceUrl: true });
     if (this.creating) {
+      if (!this.examDate) return this.error.set('Введите дату в формате ДД.ММ.ГГГГ.');
       const title = this.title.trim();
       if (!title) return this.error.set('Введите название экзамена.');
       this.run(

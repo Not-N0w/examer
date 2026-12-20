@@ -298,3 +298,7 @@ p-select.p-focus {
   background: white;
   box-shadow: 0 0 0 3px #20232b20;
 }
+
+.workspace app-exam-date input:not([hidden]) { padding-right: 48px; }
+app-exam-date .p-datepicker-panel { width: 100%; min-width: 0; }
+app-exam-date .p-datepicker-day { width: min(2.5rem, 8vw); height: min(2.5rem, 8vw); }
