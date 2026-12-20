@@ -76,7 +76,7 @@
   @if (notice()) {
     <p class="notice" role="status">{{ notice() }}</p>
   }
-  @if (error() && !dialog.open) {
+  @if (error() && !action) {
     <p role="alert">{{ error() }}</p>
   }
 
@@ -230,134 +230,129 @@
   <p role="status">Загрузка экзамена…</p>
 }
 
-<dialog
-  #dialog
-  class="panel"
-  aria-labelledby="dialog-title"
-  (cancel)="busy() ? $event.preventDefault() : null"
-  (close)="error.set('')"
->
-  @if (action === 'exam') {
-    <form (ngSubmit)="saveExam()" ngNativeValidate>
-      <h2 id="dialog-title">Изменить экзамен</h2>
-      <label
-        >Название<input pInputText name="title" [(ngModel)]="title" required maxlength="200"
-      /></label>
-      <label
-        >Дата экзамена<input pInputText name="examDate" type="date" [(ngModel)]="examDate" required
-      /></label>
-      <small>При изменении даты расписание всех участников обновится.</small>
-      <div class="actions">
-        <button pButton class="primary" type="submit" [disabled]="busy()">Сохранить</button>
-        <button pButton type="button" [disabled]="busy()" (click)="dialog.close()">Отмена</button>
-      </div>
-    </form>
-  } @else if (action === 'invite') {
-    <h2 id="dialog-title">Пригласить участников</h2>
-    <p>Отправьте ссылку или код тем, кто будет готовиться с вами.</p>
-    @for (value of invitation(); track value; let first = $first) {
-      <label [for]="first ? 'link' : 'code'">{{ first ? 'Ссылка' : 'Код приглашения' }}</label>
-      <div class="copy">
-        <input
-          pInputText
-          #field
-          [id]="first ? 'link' : 'code'"
-          readonly
-          [value]="value"
-          (click)="field.select()"
-        />
-        <button
-          pButton
-          (click)="copy(field)"
-          [attr.aria-label]="first ? 'Скопировать ссылку' : 'Скопировать код'"
-        >
-          <i class="pi" [class]="value === copied() ? 'pi-check' : 'pi-copy'"></i>
-        </button>
-      </div>
-    }
-    @if (copied()) {
-      <p role="status">Скопировано</p>
-    }
-    <button pButton class="primary" (click)="dialog.close()">Готово</button>
-  } @else {
-    <form (ngSubmit)="save()" (input)="error.set('')" ngNativeValidate>
-      <h2 id="dialog-title">
-        {{
-          action === 'card'
-            ? selected
-              ? 'Изменить карточку'
-              : 'Новая карточка'
-            : action === 'answer'
-              ? 'Добавить ответ'
-              : 'Новый запрос'
-        }}
-      </h2>
-      @if (action === 'card') {
+<app-confirmation />
+@if (action) {
+  <app-modal
+    [heading]="heading"
+    [busy]="busy()"
+    [error]="error()"
+    (closed)="action = null; error.set('')"
+  >
+    @if (action === 'exam') {
+      <form (ngSubmit)="saveExam()" ngNativeValidate>
         <label
-          >Вопрос
-          <textarea
-            pTextarea
-            name="question"
-            [(ngModel)]="question"
-            rows="2"
+          >Название<input pInputText name="title" [(ngModel)]="title" required maxlength="200"
+        /></label>
+        <label
+          >Дата экзамена<input
+            pInputText
+            name="examDate"
+            type="date"
+            [(ngModel)]="examDate"
             required
-            placeholder="Введите вопрос"
-          ></textarea>
-        </label>
-        <label
-          >Время на изучение, мин
+        /></label>
+        <small>При изменении даты расписание всех участников обновится.</small>
+        <div class="actions">
+          <button pButton class="primary" type="submit" [disabled]="busy()">Сохранить</button>
+          <button pButton type="button" [disabled]="busy()" (click)="action = null; error.set('')">
+            Отмена
+          </button>
+        </div>
+      </form>
+    } @else if (action === 'invite') {
+      <p>Отправьте ссылку или код тем, кто будет готовиться с вами.</p>
+      @for (value of invitation(); track value; let first = $first) {
+        <label [for]="first ? 'link' : 'code'">{{ first ? 'Ссылка' : 'Код приглашения' }}</label>
+        <div class="copy">
           <input
             pInputText
-            type="number"
-            name="minutes"
-            min="1"
-            max="32767"
-            [(ngModel)]="minutes"
-            required
+            #field
+            [id]="first ? 'link' : 'code'"
+            readonly
+            [value]="value"
+            (click)="field.select()"
           />
-        </label>
-        @if (selected) {
-          <small
-            >При изменении вопроса или существующего ответа прогресс по карточке сбросится у всех
-            участников.</small
+          <button
+            pButton
+            (click)="copy(field)"
+            [attr.aria-label]="first ? 'Скопировать ссылку' : 'Скопировать код'"
           >
-        }
-      } @else {
-        <strong>{{ selected?.question }}</strong>
-        @if (action === 'request') {
-          <p class="hint">После одобрения этот текст заменит текущий ответ.</p>
-        }
+            <i class="pi" [class]="value === copied() ? 'pi-check' : 'pi-copy'"></i>
+          </button>
+        </div>
       }
-      <label
-        >{{ action === 'request' ? 'Новая версия ответа' : 'Ответ' }}
+      @if (copied()) {
+        <p role="status">Скопировано</p>
+      }
+      <button pButton class="primary" (click)="action = null; error.set('')">Готово</button>
+    } @else {
+      <form (ngSubmit)="save()" (input)="error.set('')" ngNativeValidate>
         @if (action === 'card') {
-          <small>необязательно</small>
+          <label
+            >Вопрос
+            <textarea
+              pTextarea
+              name="question"
+              [(ngModel)]="question"
+              rows="2"
+              required
+              placeholder="Введите вопрос"
+            ></textarea>
+          </label>
+          <label
+            >Время на изучение, мин
+            <input
+              pInputText
+              type="number"
+              name="minutes"
+              min="1"
+              max="32767"
+              [(ngModel)]="minutes"
+              required
+            />
+          </label>
+          @if (selected) {
+            <small
+              >При изменении вопроса или существующего ответа прогресс по карточке сбросится у всех
+              участников.</small
+            >
+          }
+        } @else {
+          <strong>{{ selected?.question }}</strong>
+          @if (action === 'request') {
+            <p class="hint">После одобрения этот текст заменит текущий ответ.</p>
+          }
         }
-        <textarea
-          pTextarea
-          rows="5"
-          name="answer"
-          [(ngModel)]="answer"
-          [required]="action !== 'card'"
-        ></textarea>
-      </label>
-      <div class="actions">
-        <button pButton type="submit" class="primary" [disabled]="busy()">
-          {{
-            action === 'request'
-              ? 'Отправить запрос'
-              : action === 'card'
-                ? selected
-                  ? 'Сохранить'
-                  : 'Добавить карточку'
-                : 'Сохранить ответ'
-          }}
-        </button>
-        <button pButton type="button" [disabled]="busy()" (click)="dialog.close()">Отмена</button>
-      </div>
-    </form>
-  }
-  @if (error()) {
-    <p role="alert">{{ error() }}</p>
-  }
-</dialog>
+        <label
+          >{{ action === 'request' ? 'Новая версия ответа' : 'Ответ' }}
+          @if (action === 'card') {
+            <small>необязательно</small>
+          }
+          <textarea
+            pTextarea
+            rows="5"
+            name="answer"
+            [(ngModel)]="answer"
+            [required]="action !== 'card'"
+          ></textarea>
+        </label>
+        <div class="actions">
+          <button pButton type="submit" class="primary" [disabled]="busy()">
+            {{
+              action === 'request'
+                ? 'Отправить запрос'
+                : action === 'card'
+                  ? selected
+                    ? 'Сохранить'
+                    : 'Добавить карточку'
+                  : 'Сохранить ответ'
+            }}
+          </button>
+          <button pButton type="button" [disabled]="busy()" (click)="action = null; error.set('')">
+            Отмена
+          </button>
+        </div>
+      </form>
+    }
+  </app-modal>
+}

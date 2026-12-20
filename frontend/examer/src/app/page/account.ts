@@ -1,16 +1,18 @@
-import { Component, inject } from '@angular/core';
+import { Component, viewChild, inject } from '@angular/core';
 import { from, switchMap } from 'rxjs';
 import { RouterLink } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
 import { Avatar } from '../component/avatar';
 import { Timezone } from '../component/timezone';
+import { Confirmation } from '../component/modal';
 import { RequestState } from '../component/request-state';
 import { AuthService } from '../service/auth.service';
 
 @Component({
   selector: 'app-account',
-  imports: [Avatar, ButtonDirective, RouterLink, Timezone],
+  imports: [Confirmation, Avatar, ButtonDirective, RouterLink, Timezone],
   template: `
+    <app-confirmation />
     <section class="panel">
       <h1>Мой аккаунт</h1>
       @if (auth.profile(); as profile) {
@@ -93,6 +95,7 @@ import { AuthService } from '../service/auth.service';
   `,
 })
 export class Account extends RequestState {
+  private readonly confirmation = viewChild.required(Confirmation);
   readonly auth = inject(AuthService);
   protected timezone = 'Europe/Moscow';
 
@@ -150,8 +153,8 @@ export class Account extends RequestState {
     }
   }
 
-  protected removeAvatar() {
-    if (confirm('Удалить аватар?')) {
+  protected async removeAvatar() {
+    if (await this.confirmation().ask('Удалить аватар?', 'Удалить')) {
       this.run(this.auth.removeAvatar(), () => this.notice.set('Аватар удалён.'));
     }
   }
@@ -166,10 +169,11 @@ export class Account extends RequestState {
     );
   }
 
-  protected remove() {
+  protected async remove() {
     if (
-      confirm(
+      await this.confirmation().ask(
         'Удалить аккаунт и личные данные? Ваши экзамены перейдут другим участникам. Экзамены без других участников будут удалены. Отменить это действие нельзя.',
+        'Удалить аккаунт',
       )
     ) {
       this.run(this.auth.deleteAccount(), () => this.auth.logout());

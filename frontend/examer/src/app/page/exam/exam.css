@@ -62,16 +62,6 @@ article .actions {
   border-top: 1px solid #d5d8de;
 }
 
-dialog {
-  width: min(520px, 100% - 40px);
-  max-height: 90dvh;
-  overflow-wrap: anywhere;
-}
-
-dialog::backdrop {
-  background: #20232b66;
-}
-
 .copy {
   display: flex;
   gap: 12px;

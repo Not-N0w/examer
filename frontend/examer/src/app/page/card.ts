@@ -1,21 +1,32 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, viewChild, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
 import { Textarea } from 'primeng/textarea';
 import { forkJoin, map, switchMap } from 'rxjs';
 import { GradeForm } from '../component/grade-form';
+import { Confirmation, Modal } from '../component/modal';
 import { RequestState } from '../component/request-state';
 import { AuthService } from '../service/auth.service';
 import { Card, Exam, ExamService, Note } from '../service/exam.service';
 import { Answer, Progress, StudyService } from '../service/study.service';
 
 @Component({
-  imports: [DatePipe, FormsModule, RouterLink, ButtonDirective, Textarea, GradeForm],
+  imports: [
+    Confirmation,
+    Modal,
+    DatePipe,
+    FormsModule,
+    RouterLink,
+    ButtonDirective,
+    Textarea,
+    GradeForm,
+  ],
   template: `
+    <app-confirmation />
     <a class="back" [routerLink]="['/exams', id]">← К экзамену</a>
-    @if (error()) {
+    @if (error() && !writing()) {
       <p role="alert">{{ error() }}</p>
     }
     @if (notice()) {
@@ -30,7 +41,17 @@ import { Answer, Progress, StudyService } from '../service/study.service';
         </section>
 
         <section class="panel">
-          <h2>Мои заметки</h2>
+          <div class="toolbar">
+            <h2>Мои заметки</h2>
+            <button
+              pButton
+              class="primary"
+              [disabled]="busy()"
+              (click)="error.set(''); writing.set(true)"
+            >
+              <i class="pi pi-plus"></i> Заметка
+            </button>
+          </div>
           @for (note of d.notes; track note.id) {
             <p class="text">{{ note.text }}</p>
             @if (note.status === 'LOCAL') {
@@ -48,24 +69,34 @@ import { Answer, Progress, StudyService } from '../service/study.service';
               }}</span>
             }
           }
-          <form (ngSubmit)="add()" ngNativeValidate>
-            <label
-              >Новая заметка
-              <textarea
-                pTextarea
-                rows="3"
-                name="text"
-                [(ngModel)]="text"
-                required
-                [readOnly]="busy()"
-              ></textarea>
-            </label>
-            <div>
-              <button pButton class="primary" [disabled]="busy() || !text.trim()" type="submit">
-                Добавить заметку
-              </button>
-            </div>
-          </form>
+          @if (writing()) {
+            <app-modal
+              heading="Новая заметка"
+              [busy]="busy()"
+              [error]="error()"
+              (closed)="writing.set(false); error.set('')"
+            >
+              <form (ngSubmit)="add()" ngNativeValidate>
+                <label
+                  >Текст заметки
+                  <textarea
+                    autofocus
+                    pTextarea
+                    rows="3"
+                    name="text"
+                    [(ngModel)]="text"
+                    required
+                    [readOnly]="busy()"
+                  ></textarea>
+                </label>
+                <div>
+                  <button pButton class="primary" [disabled]="busy() || !text.trim()" type="submit">
+                    Добавить заметку
+                  </button>
+                </div>
+              </form>
+            </app-modal>
+          }
         </section>
 
         @if (d.exam.stage !== 'FILLING') {
@@ -91,9 +122,9 @@ import { Answer, Progress, StudyService } from '../service/study.service';
       <p>Загрузка карточки…</p>
     }
   `,
-  styles: 'form {margin-top: 20px;}',
 })
 export class CardPage extends RequestState {
+  private readonly confirmation = viewChild.required(Confirmation);
   private readonly api = inject(ExamService);
   private readonly study = inject(StudyService);
   private readonly params = inject(ActivatedRoute).snapshot.paramMap;
@@ -106,6 +137,7 @@ export class CardPage extends RequestState {
     answers: Answer[];
     progress: Progress;
   } | null>(null);
+  protected readonly writing = signal(false);
   protected text = '';
   protected readonly auth = inject(AuthService);
 
@@ -128,13 +160,14 @@ export class CardPage extends RequestState {
     const text = this.text.trim();
     if (!text) return;
     this.run(this.api.addNote(this.id, this.cardId, text), (note) => {
+      this.writing.set(false);
       this.text = '';
       this.data.update((d) => d && { ...d, notes: [note, ...d.notes] });
     });
   }
 
-  protected remove(noteId: number) {
-    if (!confirm('Удалить заметку?')) return;
+  protected async remove(noteId: number) {
+    if (!(await this.confirmation().ask('Удалить заметку?', 'Удалить'))) return;
     this.run(this.api.deleteNote(this.id, this.cardId, noteId), () => {
       this.data.update((d) => d && { ...d, notes: d.notes.filter((note) => note.id !== noteId) });
     });
