@@ -52,7 +52,7 @@ class ExamAccess {
     }
 
     void requireStudyStage(Exam exam) {
-        if (!exam.canStudyNow()) {
+        if (!exam.canStudyNow() || examMemberRepository.hasExamToday(currentUserId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Exam is not available for study");
         }
     }

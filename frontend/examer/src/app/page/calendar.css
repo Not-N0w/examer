@@ -1,7 +1,5 @@
-.actions input {
-  width: auto;
-  margin: 0;
-  padding: 8px;
+p-datepicker {
+  width: min(185px, 42vw);
 }
 
 .month {
@@ -26,6 +24,19 @@
 }
 .month .off {
   background: #ffe4a0;
+}
+.month .exam {
+  background: #d7f8e1;
+  color: #155131;
+  border-color: #3a9060;
+}
+.month .exam small:first-of-type {
+  font-weight: 800;
+}
+.month .title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .month .chosen {
   background: var(--accent);
@@ -56,7 +67,7 @@
     font-size: 10px;
     overflow-wrap: anywhere;
   }
-  .actions input {
-    max-width: 155px;
+  .month .title {
+    display: none;
   }
 }

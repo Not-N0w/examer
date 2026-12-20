@@ -37,7 +37,11 @@ public class ExamService {
     private final StudyDayService studyDayService;
 
     public List<ExamDto> getExams() {
-        return examMapper.toDtos(studyDayService.plannedExams(examAccess.currentUserId()));
+        Long userId = examAccess.currentUserId();
+        var exams = examMapper.toDtos(studyDayService.plannedExams(userId));
+        boolean examToday = examMemberRepository.hasExamToday(userId);
+        exams.forEach(exam -> exam.setExamToday(examToday));
+        return exams;
     }
 
     public List<ExamStatsDto> getExamStats(Long examId) {
@@ -46,9 +50,16 @@ public class ExamService {
         return examMemberRepository.getExamStats(userId, examId);
     }
 
-    @Transactional(readOnly = true)
     public ExamDto getExam(Long examId) {
-        return examMapper.toDto(examAccess.requireMember(examId));
+        var member = examAccess.requireMember(examId);
+        studyDayService.generatePlan(member.getId().userId());
+        return details(member);
+    }
+
+    private ExamDto details(ExamMember member) {
+        var dto = examMapper.toDto(member);
+        dto.setExamToday(examMemberRepository.hasExamToday(member.getId().userId()));
+        return dto;
     }
 
     @Transactional(readOnly = true)
@@ -61,7 +72,7 @@ public class ExamService {
         requireInvite(inviteCode, userId, true);
         Long examId = examMemberRepository.joinExam(userId, inviteCode);
         studyDayService.generatePlan(userId);
-        return getExam(examId);
+        return details(examAccess.requireMember(examId));
     }
 
     private Exam requireInvite(String inviteCode, Long userId, boolean joining) {
@@ -93,7 +104,7 @@ public class ExamService {
         member.setPriority(owner.isManualPriorities() ? examMemberRepository.getNextPriority(owner.getId()) : 0);
         member = examMemberRepository.save(member);
         studyDayService.generatePlan(owner.getId());
-        return examMapper.toDto(member);
+        return details(member);
     }
 
     public ExamDto updateExam(Long examId, ExamDto dto) {
@@ -105,7 +116,7 @@ public class ExamService {
             exam.setExamDate(dto.getExamDate());
             studyDayService.refreshExamPlans(examId);
         }
-        return examMapper.toDto(owner);
+        return details(owner);
     }
 
     public void deleteExam(Long examId) {
@@ -158,6 +169,6 @@ public class ExamService {
             case FINISHED -> throw new ResponseStatusException(HttpStatus.CONFLICT, "Exam is already finished");
         }
         studyDayService.refreshExamPlans(examId);
-        return examMapper.toDto(member);
+        return details(member);
     }
 }

@@ -14,6 +14,12 @@ import java.util.Optional;
 public interface ExamMemberRepository extends CrudRepository<ExamMember, ExamMemberId> {
     Optional<ExamMember> findByIdAndBlockedFalse(ExamMemberId id);
 
+    @Query(value = """
+            select exists (select 1 from exam_member m join exam e on e.id = m.exam_id
+                           where m.user_id = :userId and not m.is_blocked and e.exam_date = user_today(:userId))
+            """, nativeQuery = true)
+    boolean hasExamToday(Long userId);
+
     @Query("""
             select new com.github.not.n0w.examer.model.dto.ExamStatsDto(
                 e.id, e.title, e.examDate, e.stage, count(c.id), count(p.id.cardId),

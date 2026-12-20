@@ -8,12 +8,13 @@
       <button pButton aria-label="Предыдущий месяц" [disabled]="busy()" (click)="move(-1)">
         ←
       </button>
-      <input
-        pInputText
-        aria-label="Месяц"
-        type="month"
-        [ngModel]="month"
-        (ngModelChange)="load($event)"
+      <p-datepicker
+        view="month"
+        dateFormat="MM yy"
+        ariaLabel="Месяц"
+        [readonlyInput]="true"
+        [ngModel]="monthDate"
+        (onSelect)="pickMonth($event)"
         [disabled]="busy()"
       />
       <button pButton aria-label="Следующий месяц" [disabled]="busy()" (click)="move(1)">→</button>
@@ -42,11 +43,18 @@
           [class.chosen]="d.day === selected"
           [class.today]="d.day === today"
           [class.off]="d.status === 'DAY_OFF'"
+          [class.exam]="d.examEvents.length > 0"
+          [disabled]="busy()"
           [attr.aria-pressed]="d.day === selected"
           (click)="selected = d.day"
         >
           {{ i + 1 }}
-          @if (d.status === 'DAY_OFF') {
+          @if (d.examEvents.length) {
+            <small>Экзамен</small>
+            @for (event of d.examEvents; track event.examId) {
+              <small class="title">{{ event.title }}</small>
+            }
+          } @else if (d.status === 'DAY_OFF') {
             <small>Выходной</small>
           } @else if (d.minutes) {
             <small>{{ d.minutes }} мин</small>
@@ -57,7 +65,9 @@
     @if (selectedDay; as day) {
       <div class="toolbar">
         <h2>{{ day.day | date: 'dd.MM.yyyy' }}</h2>
-        @if (day.status !== 'PLANNED' || day.exams.length) {
+        @if (day.examEvents.length) {
+          <span class="badge">{{ day.examEvents.length === 1 ? 'Экзамен' : 'Экзамены' }}</span>
+        } @else if (day.status !== 'PLANNED' || day.exams.length) {
           <span class="badge">{{ statuses[day.status] }}</span>
         }
         @if (canChange(day)) {
@@ -66,7 +76,13 @@
           </button>
         }
       </div>
-      @if (day.exams.length) {
+      @if (day.examEvents.length) {
+        @for (event of day.examEvents; track event.examId) {
+          <p>
+            <a [routerLink]="['/exams', event.examId]">{{ event.title }}</a>
+          </p>
+        }
+      } @else if (day.exams.length) {
         <p>
           Всего {{ day.minutes }} мин · Новых — {{ day.newCards }} · На повторение —
           {{ day.reviewCards }}

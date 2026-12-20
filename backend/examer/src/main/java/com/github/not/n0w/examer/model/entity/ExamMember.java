@@ -65,7 +65,9 @@ public class ExamMember {
     private Instant joinedAt;
 
     public LocalDate lastStudyDay() {
-        return exam.deadline().minusNanos(1).atZone(ZoneId.of(user.getTimezone())).toLocalDate();
+        LocalDate last = exam.getExamDate().minusDays(1);
+        LocalDate cutoff = exam.deadline().minusNanos(1).atZone(ZoneId.of(user.getTimezone())).toLocalDate();
+        return last.isBefore(cutoff) ? last : cutoff;
     }
 
     public LocalDate visibleReviewDate(LocalDate date) {

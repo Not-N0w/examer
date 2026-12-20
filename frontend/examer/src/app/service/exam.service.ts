@@ -17,6 +17,7 @@ export interface Exam extends ExamPreview {
   inviteCode: string;
   priority: number;
   atRisk: boolean;
+  examToday: boolean;
   role: keyof typeof roles;
 }
 

@@ -106,7 +106,7 @@ import { Answer, Progress, StudyService } from '../service/study.service';
               Коэффициент изучения — {{ d.progress.coef }} · Следующее повторение —
               {{ (d.progress.nextReview | date: 'dd.MM.yyyy') || 'не назначено' }}
             </p>
-            @if (d.exam.stage === 'STUDYING' && d.card.answer) {
+            @if (d.exam.stage === 'STUDYING' && !d.exam.examToday && d.card.answer) {
               <app-grade-form [busy]="busy()" (graded)="grade($event)" />
             }
             <h3>История ответов</h3>

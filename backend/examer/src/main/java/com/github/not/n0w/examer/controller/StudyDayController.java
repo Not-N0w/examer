@@ -3,7 +3,6 @@ package com.github.not.n0w.examer.controller;
 import com.github.not.n0w.examer.model.dto.StudyDayDto;
 import com.github.not.n0w.examer.service.StudyDayService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -22,14 +21,12 @@ public class StudyDayController {
     }
 
     @PutMapping("/{day}/day-off")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void setDayOff(@PathVariable LocalDate day) {
-        studyDayService.setDayOff(day, true);
+    public List<StudyDayDto> setDayOff(@PathVariable LocalDate day) {
+        return studyDayService.setDayOff(day, true);
     }
 
     @DeleteMapping("/{day}/day-off")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void removeDayOff(@PathVariable LocalDate day) {
-        studyDayService.setDayOff(day, false);
+    public List<StudyDayDto> removeDayOff(@PathVariable LocalDate day) {
+        return studyDayService.setDayOff(day, false);
     }
 }

@@ -10,14 +10,11 @@
       <span class="badge" [class.gray]="!filling">{{ stages[item.stage] }}</span>
       <span>{{ item.examDate | date: 'dd.MM.yyyy' }}</span>
       <span>{{ roles[item.role] }}</span>
-      @if (item.atRisk) {
+      @if (item.atRisk && item.stage === 'STUDYING') {
         <span>Есть риск не успеть к экзамену</span>
       }
     </div>
     <h1>{{ item.title }}</h1>
-    @if (editable) {
-      <p>Подготовка до {{ auth.formatDate(item.deadline) }} ({{ auth.timezone() }})</p>
-    }
     @if (item.description) {
       <p class="text">{{ item.description }}</p>
     }
@@ -25,7 +22,7 @@
       <p>Для начала изучения нужно минимум 10 карточек с ответами.</p>
     }
     <div class="actions">
-      @if (item.stage === 'STUDYING') {
+      @if (item.stage === 'STUDYING' && !item.examToday) {
         <a pButton class="primary" [routerLink]="['/exams', item.id, 'session']">
           <i class="pi pi-play"></i> Занятие на сегодня
         </a>
