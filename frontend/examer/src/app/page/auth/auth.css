@@ -1,0 +1,128 @@
+nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 30px;
+}
+
+nav a {
+  font-size: 17px;
+  text-decoration: none;
+  padding-inline: 5px;
+}
+
+nav a.active {
+  color: white;
+  background: var(--accent);
+  box-shadow: 3px 3px var(--ink);
+}
+
+form {
+  display: grid;
+  gap: 21px;
+}
+
+label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  color: #565e6e;
+}
+
+.field > i {
+  position: absolute;
+  left: 17px;
+  pointer-events: none;
+}
+
+.pi {
+  font-size: 18px;
+}
+
+input {
+  width: 100%;
+  min-width: 0;
+  height: 54px;
+  padding-inline: 49px 14px;
+  background: #fafbfd;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+input::placeholder {
+  color: #717784;
+}
+
+input:focus {
+  outline: 3px solid #c9dbff;
+  outline-offset: 0;
+  border-color: var(--accent);
+  background: white;
+}
+
+#password {
+  padding-right: 50px;
+}
+
+.reveal {
+  position: absolute;
+  right: 5px;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  color: inherit;
+}
+
+.reveal:hover,
+.field:focus-within > i {
+  color: var(--accent);
+}
+
+.back {
+  margin-top: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+}
+
+[role='alert'] {
+  margin: 16px 0 0;
+  color: #b51a36;
+  font-weight: 700;
+}
+
+footer {
+  border-top: 2px dashed #d1d4db;
+  padding-top: 23px;
+  margin-top: 4px;
+}
+
+@media (max-width: 440px) {
+  nav {
+    gap: 9px;
+  }
+
+  nav a {
+    font-size: 15px;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 370px) {
+  nav i {
+    display: none;
+  }
+}

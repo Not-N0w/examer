@@ -1,0 +1,363 @@
+<a class="back" routerLink="/">← Мои экзамены</a>
+
+@if (exam(); as item) {
+  @let filling = item.stage === 'FILLING';
+  @let editable = item.stage !== 'FINISHED';
+  @let owner = item.role === 'OWNER';
+  @let moderator = item.role !== 'MEMBER';
+  <section class="summary panel">
+    <div class="meta">
+      <span class="badge" [class.gray]="!filling">{{ stages[item.stage] }}</span>
+      <span>{{ item.examDate | date: 'dd.MM.yyyy' }}</span>
+      <span>{{ roles[item.role] }}</span>
+      @if (item.atRisk) {
+        <span>Есть риск не успеть к экзамену</span>
+      }
+    </div>
+    <h1>{{ item.title }}</h1>
+    @if (editable) {
+      <p>Подготовка до {{ auth.formatDate(item.deadline) }} ({{ auth.timezone() }})</p>
+    }
+    @if (item.description) {
+      <p class="text">{{ item.description }}</p>
+    }
+    @if (owner && filling) {
+      <p>Для начала изучения нужно минимум 10 карточек с ответами.</p>
+    }
+    <div class="actions">
+      @if (item.stage === 'STUDYING') {
+        <a pButton class="primary" [routerLink]="['/exams', item.id, 'session']"
+          >Занятие на сегодня</a
+        >
+      }
+      @if (!filling) {
+        <a pButton [routerLink]="['/exams', item.id, 'stats']">Статистика экзамена</a>
+      }
+      @if (owner && editable) {
+        <button pButton [disabled]="busy()" (click)="nextStage(item)">
+          {{ filling ? 'Начать изучение' : 'Завершить экзамен' }}
+        </button>
+      }
+      <button pButton [disabled]="busy()" (click)="open('invite')">Пригласить</button>
+      @if (owner && editable) {
+        <button pButton [disabled]="busy()" (click)="editExam(item)">Изменить экзамен</button>
+      }
+      <button pButton [disabled]="busy()" (click)="leave()">Выйти из экзамена</button>
+      @if (owner) {
+        <button pButton [disabled]="busy()" (click)="deleteExam()">Удалить экзамен</button>
+      }
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <nav class="actions" aria-label="Разделы экзамена">
+      <button pButton [class.active]="tab === 'cards'" (click)="tab = 'cards'">
+        Карточки ({{ cards().length }})
+      </button>
+      <button pButton [class.active]="tab === 'members'" (click)="tab = 'members'">
+        Участники ({{ members().length }})
+      </button>
+      @if (moderator) {
+        <button pButton [class.active]="tab === 'requests'" (click)="tab = 'requests'">
+          Запросы ({{ requests().length }})
+        </button>
+      }
+    </nav>
+    <div class="actions">
+      <button pButton [disabled]="busy()" (click)="load()">Обновить</button>
+      @if (tab === 'cards' && editable && (filling || moderator)) {
+        <button pButton class="primary" [disabled]="busy()" (click)="open('card')">
+          Добавить карточку
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (notice()) {
+    <p class="notice" role="status">{{ notice() }}</p>
+  }
+  @if (error() && !dialog.open) {
+    <p role="alert">{{ error() }}</p>
+  }
+
+  @switch (tab) {
+    @case ('cards') {
+      <div class="actions files">
+        <button pButton [disabled]="busy() || !cards().length" (click)="download()">
+          Скачать билеты (.txt)
+        </button>
+        @if (editable && (filling || moderator)) {
+          <input
+            hidden
+            #file
+            type="file"
+            accept=".txt,text/plain"
+            (change)="importQuestions(file)"
+          />
+          <button pButton [disabled]="busy()" (click)="file.click()">Загрузить вопросы</button>
+          <small>Файл .txt в UTF-8, один вопрос на строку</small>
+        }
+      </div>
+      <div class="inline">
+        <label
+          >Поиск по вопросам и ответам
+          <input
+            pInputText
+            type="search"
+            [ngModel]="search()"
+            (ngModelChange)="search.set($event)"
+          />
+        </label>
+        @if (search()) {
+          <button pButton type="button" (click)="search.set('')">Сбросить</button>
+        }
+      </div>
+      @for (card of results(); track card.id; let i = $index) {
+        <article class="panel">
+          <h2>{{ i + 1 }}. {{ card.question }}</h2>
+          <small
+            >{{ card.minutesToLearn }} мин
+            @if (card.fixed) {
+              · Исправлено
+            }
+          </small>
+          <p class="text">{{ card.answer || 'Ответ пока не добавлен.' }}</p>
+          <div class="actions">
+            <a pButton [routerLink]="['/exams', item.id, 'cards', card.id]">Открыть карточку</a>
+            @if (editable) {
+              @if (filling && !card.answer) {
+                <button pButton class="primary" [disabled]="busy()" (click)="open('answer', card)">
+                  Добавить ответ
+                </button>
+              }
+              <button pButton [disabled]="busy()" (click)="open('request', card)">
+                Предложить правку
+              </button>
+              @if (moderator) {
+                <button pButton [disabled]="busy()" (click)="open('card', card)">Изменить</button>
+                <button pButton [disabled]="busy()" (click)="remove(card)">Удалить</button>
+              }
+            }
+          </div>
+        </article>
+      } @empty {
+        <p>{{ search().trim() ? 'Ничего не найдено.' : 'Карточек пока нет.' }}</p>
+      }
+    }
+    @case ('members') {
+      <section class="panel">
+        <h2>Участники экзамена</h2>
+        @for (member of members(); track member.userId) {
+          <div class="member">
+            <div class="actions">
+              <app-avatar
+                [login]="member.login"
+                [avatarKey]="member.avatarObjectKey"
+                [url]="'/api/exams/' + item.id + '/members/' + member.userId + '/avatar'"
+              />
+              <strong>{{ member.login }} · {{ roles[member.role] }}</strong>
+            </div>
+            @if (member.blocked) {
+              <span class="badge">Заблокирован</span>
+            }
+            @if (owner && member.role !== 'OWNER') {
+              <div class="actions">
+                @if (!member.blocked || member.role === 'MODERATOR') {
+                  <button pButton [disabled]="busy()" (click)="manage(member, 'moderator')">
+                    {{
+                      member.role === 'MODERATOR'
+                        ? 'Снять права модератора'
+                        : 'Назначить модератором'
+                    }}
+                  </button>
+                }
+                <button pButton [disabled]="busy()" (click)="manage(member, 'block')">
+                  {{ member.blocked ? 'Разблокировать' : 'Заблокировать' }}
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
+    @case ('requests') {
+      @for (request of requests(); track request.id) {
+        @let card = cardsById().get(request.cardId);
+        <article class="panel">
+          <h2>{{ card?.question || 'Карточка №' + request.cardId }}</h2>
+          @let replacement = request.originalAnswer != null;
+          @let stale = replacement && request.originalAnswer !== (card?.answer ?? '');
+          <p><strong>Текущий ответ</strong></p>
+          <p class="text">{{ card?.answer || 'Ответ пока не добавлен.' }}</p>
+          <div class="proposal">
+            <strong
+              >{{ replacement ? 'Новая версия от' : 'Дополнение от' }}
+              {{ authors().get(request.authorId) ?? 'Бывший участник' }}</strong
+            >
+            <p class="text">{{ request.newAnswer }}</p>
+            @if (stale) {
+              <p role="alert">Ответ изменился после отправки правки. Принять её уже нельзя.</p>
+            }
+          </div>
+          <div class="actions">
+            @if (editable && !stale) {
+              <button
+                pButton
+                class="primary"
+                [disabled]="busy()"
+                (click)="review(request, 'apply')"
+              >
+                <i class="pi pi-check"></i> Принять
+              </button>
+            }
+            <button pButton [disabled]="busy()" (click)="review(request, 'reject')">
+              Отклонить
+            </button>
+          </div>
+        </article>
+      } @empty {
+        <section class="panel empty">
+          <h2>Новых запросов нет</h2>
+          <p>Здесь появятся правки, которые предложили участники.</p>
+        </section>
+      }
+    }
+  }
+} @else if (error()) {
+  <p role="alert">{{ error() }}</p>
+  <button pButton (click)="load()">Попробовать снова</button>
+} @else {
+  <p role="status">Загрузка экзамена…</p>
+}
+
+<dialog
+  #dialog
+  class="panel"
+  aria-labelledby="dialog-title"
+  (cancel)="busy() ? $event.preventDefault() : null"
+  (close)="error.set('')"
+>
+  @if (action === 'exam') {
+    <form (ngSubmit)="saveExam()" ngNativeValidate>
+      <h2 id="dialog-title">Изменить экзамен</h2>
+      <label
+        >Название<input pInputText name="title" [(ngModel)]="title" required maxlength="200"
+      /></label>
+      <label
+        >Дата экзамена<input pInputText name="examDate" type="date" [(ngModel)]="examDate" required
+      /></label>
+      <small>При изменении даты расписание всех участников обновится.</small>
+      <div class="actions">
+        <button pButton class="primary" type="submit" [disabled]="busy()">Сохранить</button>
+        <button pButton type="button" [disabled]="busy()" (click)="dialog.close()">Отмена</button>
+      </div>
+    </form>
+  } @else if (action === 'invite') {
+    <h2 id="dialog-title">Пригласить участников</h2>
+    <p>Отправьте ссылку или код тем, кто будет готовиться с вами.</p>
+    @for (value of invitation(); track value; let first = $first) {
+      <label [for]="first ? 'link' : 'code'">{{ first ? 'Ссылка' : 'Код приглашения' }}</label>
+      <div class="copy">
+        <input
+          pInputText
+          #field
+          [id]="first ? 'link' : 'code'"
+          readonly
+          [value]="value"
+          (click)="field.select()"
+        />
+        <button
+          pButton
+          (click)="copy(field)"
+          [attr.aria-label]="first ? 'Скопировать ссылку' : 'Скопировать код'"
+        >
+          <i class="pi" [class]="value === copied() ? 'pi-check' : 'pi-copy'"></i>
+        </button>
+      </div>
+    }
+    @if (copied()) {
+      <p role="status">Скопировано</p>
+    }
+    <button pButton class="primary" (click)="dialog.close()">Готово</button>
+  } @else {
+    <form (ngSubmit)="save()" (input)="error.set('')" ngNativeValidate>
+      <h2 id="dialog-title">
+        {{
+          action === 'card'
+            ? selected
+              ? 'Изменить карточку'
+              : 'Новая карточка'
+            : action === 'answer'
+              ? 'Добавить ответ'
+              : 'Новый запрос'
+        }}
+      </h2>
+      @if (action === 'card') {
+        <label
+          >Вопрос
+          <textarea
+            pTextarea
+            name="question"
+            [(ngModel)]="question"
+            rows="2"
+            required
+            placeholder="Введите вопрос"
+          ></textarea>
+        </label>
+        <label
+          >Время на изучение, мин
+          <input
+            pInputText
+            type="number"
+            name="minutes"
+            min="1"
+            max="32767"
+            [(ngModel)]="minutes"
+            required
+          />
+        </label>
+        @if (selected) {
+          <small
+            >При изменении вопроса или существующего ответа прогресс по карточке сбросится у всех
+            участников.</small
+          >
+        }
+      } @else {
+        <strong>{{ selected?.question }}</strong>
+        @if (action === 'request') {
+          <p class="hint">После одобрения этот текст заменит текущий ответ.</p>
+        }
+      }
+      <label
+        >{{ action === 'request' ? 'Новая версия ответа' : 'Ответ' }}
+        @if (action === 'card') {
+          <small>необязательно</small>
+        }
+        <textarea
+          pTextarea
+          rows="5"
+          name="answer"
+          [(ngModel)]="answer"
+          [required]="action !== 'card'"
+        ></textarea>
+      </label>
+      <div class="actions">
+        <button pButton type="submit" class="primary" [disabled]="busy()">
+          {{
+            action === 'request'
+              ? 'Отправить запрос'
+              : action === 'card'
+                ? selected
+                  ? 'Сохранить'
+                  : 'Добавить карточку'
+                : 'Сохранить ответ'
+          }}
+        </button>
+        <button pButton type="button" [disabled]="busy()" (click)="dialog.close()">Отмена</button>
+      </div>
+    </form>
+  }
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+</dialog>

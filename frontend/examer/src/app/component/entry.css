@@ -1,0 +1,39 @@
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 464px);
+  place-content: center;
+  justify-items: center;
+  min-height: 100dvh;
+  padding: 32px 22px 40px;
+}
+
+.brand {
+  color: inherit;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 28px;
+  font-size: clamp(36px, 8vw, 44px);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+}
+
+section {
+  width: 100%;
+  padding: clamp(20px, 6vw, 34px);
+  background: white;
+  border: 3px solid var(--ink);
+  border-radius: 24px;
+  box-shadow: 6px 6px var(--ink);
+}
+
+@media (max-height: 740px) {
+  main {
+    padding-block: 14px 20px;
+  }
+
+  .brand {
+    margin-bottom: 16px;
+  }
+}

@@ -1,0 +1,102 @@
+.summary {
+  margin-bottom: 30px;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 18px;
+}
+
+.text {
+  margin: 14px 0 0;
+}
+
+article {
+  margin-bottom: 22px;
+}
+
+article .actions {
+  border-top: 2px dashed #d1d4db;
+  padding-top: 17px;
+  margin-top: 20px;
+}
+
+.summary .actions {
+  margin-top: 20px;
+}
+
+.files,
+.inline {
+  margin-bottom: 22px;
+}
+.inline label {
+  flex: 1 1 260px;
+}
+
+.notice,
+.proposal {
+  margin: 18px 0;
+  padding: 15px 20px;
+  border-radius: 12px;
+  background: #e2f9ec;
+  color: #15422d;
+}
+
+.proposal {
+  border-left: 4px solid #289653;
+}
+
+.member {
+  flex-wrap: wrap;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #d5d8de;
+}
+
+dialog {
+  width: min(520px, 100% - 40px);
+  max-height: 90dvh;
+  overflow-wrap: anywhere;
+}
+
+dialog::backdrop {
+  background: #20232b66;
+}
+
+.copy {
+  display: flex;
+  gap: 12px;
+  margin: 8px 0 20px;
+}
+
+.copy input,
+.hint {
+  margin: 0;
+}
+
+.copy input {
+  font-size: 15px;
+}
+
+.hint {
+  color: #555e70;
+}
+
+@media (max-width: 540px) {
+  nav.actions {
+    gap: 7px;
+  }
+
+  nav.actions button {
+    padding-inline: 8px;
+  }
+}

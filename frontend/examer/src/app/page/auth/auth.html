@@ -1,0 +1,116 @@
+<nav aria-label="Доступ к аккаунту">
+  <a
+    pButton
+    routerLink="/login"
+    queryParamsHandling="preserve"
+    routerLinkActive="active"
+    ariaCurrentWhenActive="page"
+  >
+    <i class="pi pi-sign-in" aria-hidden="true"></i> Вход
+  </a>
+  <a
+    pButton
+    routerLink="/register"
+    queryParamsHandling="preserve"
+    routerLinkActive="active"
+    ariaCurrentWhenActive="page"
+  >
+    <i class="pi pi-user-plus" aria-hidden="true"></i> Регистрация
+  </a>
+</nav>
+
+@if (sentAt()) {
+  <app-email-code
+    [email]="email"
+    [sentAt]="sentAt()"
+    [busy]="busy()"
+    (verify)="confirm($event)"
+    (resend)="sendCode()"
+  />
+  <button type="button" class="back" [disabled]="busy()" (click)="edit()">Изменить данные</button>
+} @else {
+  <form (ngSubmit)="submit()" (input)="error.set('')" ngNativeValidate>
+    @if (next.startsWith('/join/')) {
+      <span>После {{ register ? 'регистрации' : 'входа' }} откроется приглашение на экзамен.</span>
+    }
+    <div>
+      <label for="login">Логин</label>
+      <div class="field">
+        <i class="pi pi-user" aria-hidden="true"></i>
+        <input
+          pInputText
+          id="login"
+          name="login"
+          [(ngModel)]="login"
+          [readOnly]="busy()"
+          required
+          maxlength="50"
+          autocomplete="username"
+          autocapitalize="none"
+          placeholder="Введите логин"
+        />
+      </div>
+    </div>
+
+    @if (register) {
+      <div>
+        <label for="email">Электронная почта</label>
+        <div class="field">
+          <i class="pi pi-envelope" aria-hidden="true"></i>
+          <input
+            pInputText
+            id="email"
+            name="email"
+            [(ngModel)]="email"
+            type="email"
+            [readOnly]="busy()"
+            required
+            maxlength="255"
+            autocomplete="email"
+            placeholder="name@example.com"
+          />
+        </div>
+      </div>
+    }
+
+    <div>
+      <label for="password">Пароль</label>
+      <div class="field">
+        <i class="pi pi-lock" aria-hidden="true"></i>
+        <input
+          pInputText
+          id="password"
+          name="password"
+          [(ngModel)]="password"
+          [readOnly]="busy()"
+          required
+          [type]="masked ? 'password' : 'text'"
+          [autocomplete]="register ? 'new-password' : 'current-password'"
+          [placeholder]="register ? 'Придумайте пароль' : 'Введите пароль'"
+        />
+        <button
+          type="button"
+          class="reveal"
+          (click)="masked = !masked"
+          [attr.aria-label]="masked ? 'Показать пароль' : 'Скрыть пароль'"
+        >
+          <i [class]="masked ? 'pi pi-eye' : 'pi pi-eye-slash'" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+
+    @if (register) {
+      <app-timezone [(value)]="timezone" [disabled]="busy()" />
+    }
+
+    <footer>
+      <button pButton type="submit" [disabled]="busy()">
+        {{ busy() ? 'Подождите…' : register ? 'Получить код' : 'Войти' }}
+        <i class="pi pi-arrow-right" aria-hidden="true"></i>
+      </button>
+    </footer>
+  </form>
+}
+@if (error()) {
+  <p role="alert">{{ error() }}</p>
+}

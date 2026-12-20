@@ -1,0 +1,62 @@
+.actions input {
+  width: auto;
+  margin: 0;
+  padding: 8px;
+}
+
+.month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+.month button {
+  min-height: 64px;
+  padding: 3px;
+  border: 1px solid #bec5d0;
+  border-radius: 9px;
+  background: white;
+  font-weight: 800;
+}
+
+.month .today {
+  border: 2px solid var(--ink);
+}
+.month .off {
+  background: #ffe4a0;
+}
+.month .chosen {
+  background: var(--accent);
+  color: white;
+}
+.month small {
+  display: block;
+  color: inherit;
+}
+.item {
+  border-top: 1px solid #d5d8de;
+  padding: 12px 0;
+  justify-content: space-between;
+}
+
+@media (max-width: 600px) {
+  .panel {
+    padding: 12px;
+  }
+  .month {
+    gap: 2px;
+  }
+  .month button {
+    padding: 0;
+    font-size: 14px;
+  }
+  .month small {
+    font-size: 10px;
+    overflow-wrap: anywhere;
+  }
+  .actions input {
+    max-width: 155px;
+  }
+}
