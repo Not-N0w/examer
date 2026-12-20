@@ -1,32 +1,71 @@
 import { DatePipe } from '@angular/common';
-import { Component, viewChild, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { ButtonDirective } from 'primeng/button';
-import { Textarea } from 'primeng/textarea';
+import { CardNotes } from '../component/card-notes';
 import { forkJoin, map, switchMap } from 'rxjs';
 import { GradeForm } from '../component/grade-form';
-import { Confirmation, Modal } from '../component/modal';
 import { RequestState } from '../component/request-state';
 import { AuthService } from '../service/auth.service';
-import { Card, Exam, ExamService, Note } from '../service/exam.service';
+import { Card, Exam, ExamService } from '../service/exam.service';
 import { Answer, Progress, StudyService } from '../service/study.service';
 
 @Component({
-  imports: [
-    Confirmation,
-    Modal,
-    DatePipe,
-    FormsModule,
-    RouterLink,
-    ButtonDirective,
-    Textarea,
-    GradeForm,
-  ],
+  imports: [DatePipe, RouterLink, GradeForm, CardNotes],
+  styles: `
+    .history {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .history li {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      padding: 13px 0;
+      border-top: 1px solid #e1e4eb;
+    }
+    .history time {
+      font-size: 15px;
+      font-weight: 650;
+    }
+    .history i {
+      color: #70798a;
+    }
+    .grade {
+      margin-left: auto;
+      padding: 5px 12px;
+      font-size: 14px;
+      font-weight: 800;
+      border-radius: 9px;
+      color: #754c00;
+      background: #fff1be;
+    }
+    .grade.poor {
+      background: #ffe2dc;
+      color: #962836;
+    }
+    .grade.great {
+      background: #d7f8e1;
+      color: #155131;
+    }
+    .metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px 40px;
+      margin: 18px 0;
+    }
+    .metrics strong {
+      display: block;
+      font-size: 20px;
+    }
+    h3 {
+      margin: 26px 0 12px;
+    }
+  `,
   template: `
-    <app-confirmation />
     <a class="back" [routerLink]="['/exams', id]">← К экзамену</a>
-    @if (error() && !writing()) {
+    @if (error()) {
       <p role="alert">{{ error() }}</p>
     }
     @if (notice()) {
@@ -41,80 +80,65 @@ import { Answer, Progress, StudyService } from '../service/study.service';
         </section>
 
         <section class="panel">
-          <div class="toolbar">
-            <h2>Мои заметки</h2>
-            <button
-              pButton
-              class="primary"
-              [disabled]="busy()"
-              (click)="error.set(''); writing.set(true)"
-            >
-              <i class="pi pi-plus"></i> Заметка
-            </button>
-          </div>
-          @for (note of d.notes; track note.id) {
-            <p class="text">{{ note.text }}</p>
-            @if (note.status === 'LOCAL') {
-              <div class="actions">
-                @if (d.exam.stage !== 'FINISHED') {
-                  <button pButton [disabled]="busy()" (click)="propose(note.id)">
-                    Предложить как дополнение
-                  </button>
-                }
-                <button pButton [disabled]="busy()" (click)="remove(note.id)">Удалить</button>
-              </div>
-            } @else {
-              <span class="badge">{{
-                note.status === 'PROPOSED' ? 'На рассмотрении' : 'Принято'
-              }}</span>
-            }
-          }
-          @if (writing()) {
-            <app-modal
-              heading="Новая заметка"
-              [busy]="busy()"
-              [error]="error()"
-              (closed)="writing.set(false); error.set('')"
-            >
-              <form (ngSubmit)="add()" ngNativeValidate>
-                <label
-                  >Текст заметки
-                  <textarea
-                    autofocus
-                    pTextarea
-                    rows="3"
-                    name="text"
-                    [(ngModel)]="text"
-                    required
-                    [readOnly]="busy()"
-                  ></textarea>
-                </label>
-                <div>
-                  <button pButton class="primary" [disabled]="busy() || !text.trim()" type="submit">
-                    Добавить заметку
-                  </button>
-                </div>
-              </form>
-            </app-modal>
-          }
+          <app-card-notes
+            [examId]="id"
+            [cardId]="d.card.id"
+            [canPropose]="d.exam.stage !== 'FINISHED'"
+          />
         </section>
 
         @if (d.exam.stage !== 'FILLING') {
           <section class="panel">
             <h2>Мой прогресс</h2>
-            <p>
-              Коэффициент изучения — {{ d.progress.coef }} · Следующее повторение —
-              {{ (d.progress.nextReview | date: 'dd.MM.yyyy') || 'не назначено' }}
-            </p>
+            <div class="metrics">
+              <div>
+                <small>Коэффициент изучения</small><strong>{{ d.progress.coef }}</strong>
+              </div>
+              <div>
+                <small>Следующее повторение</small
+                ><strong>{{
+                  (d.progress.nextReview | date: 'dd.MM.yyyy') || 'Не назначено'
+                }}</strong>
+              </div>
+            </div>
             @if (d.exam.stage === 'STUDYING' && !d.exam.examToday && d.card.answer) {
               <app-grade-form [busy]="busy()" (graded)="grade($event)" />
             }
-            <h3>История ответов</h3>
-            @for (answer of d.answers; track answer.id) {
-              <p>{{ auth.formatDate(answer.answeredAt) }} · Оценка {{ answer.grade }}</p>
-            } @empty {
-              <p>Пока нет оценок.</p>
-            }
+            <h3>
+              История ответов <small>{{ d.answers.length }}</small>
+            </h3>
+            <ol class="history">
+              @for (answer of d.answers; track answer.id) {
+                <li>
+                  <i class="pi pi-clock" aria-hidden="true"></i>
+                  <time [attr.datetime]="answer.answeredAt">{{
+                    auth.formatDate(answer.answeredAt)
+                  }}</time>
+                  <span
+                    class="grade"
+                    [class.poor]="answer.grade < 0.5"
+                    [class.great]="answer.grade >= 0.9"
+                  >
+                    @switch (answer.grade) {
+                      @case (0) {
+                        Плохо
+                      }
+                      @case (0.5) {
+                        Нормально
+                      }
+                      @case (1) {
+                        Отлично
+                      }
+                      @default {
+                        Оценка {{ answer.grade }}
+                      }
+                    }
+                  </span>
+                </li>
+              } @empty {
+                <li><small>Пока нет оценок</small></li>
+              }
+            </ol>
           </section>
         }
       </div>
@@ -124,7 +148,6 @@ import { Answer, Progress, StudyService } from '../service/study.service';
   `,
 })
 export class CardPage extends RequestState {
-  private readonly confirmation = viewChild.required(Confirmation);
   private readonly api = inject(ExamService);
   private readonly study = inject(StudyService);
   private readonly params = inject(ActivatedRoute).snapshot.paramMap;
@@ -133,12 +156,9 @@ export class CardPage extends RequestState {
   protected readonly data = signal<{
     exam: Exam;
     card: Card;
-    notes: Note[];
     answers: Answer[];
     progress: Progress;
   } | null>(null);
-  protected readonly writing = signal(false);
-  protected text = '';
   protected readonly auth = inject(AuthService);
 
   constructor() {
@@ -148,44 +168,11 @@ export class CardPage extends RequestState {
       forkJoin({
         exam: this.api.get(this.id),
         card: this.api.card(this.id, this.cardId),
-        notes: this.api.notes(this.id, this.cardId),
         answers: this.study.answers(this.id, this.cardId),
         progress: this.study.progress(this.id, this.cardId),
       }),
       (data) => this.data.set(data),
     );
-  }
-
-  protected add() {
-    const text = this.text.trim();
-    if (!text) return;
-    this.run(this.api.addNote(this.id, this.cardId, text), (note) => {
-      this.writing.set(false);
-      this.text = '';
-      this.data.update((d) => d && { ...d, notes: [note, ...d.notes] });
-    });
-  }
-
-  protected async remove(noteId: number) {
-    if (!(await this.confirmation().ask('Удалить заметку?', 'Удалить'))) return;
-    this.run(this.api.deleteNote(this.id, this.cardId, noteId), () => {
-      this.data.update((d) => d && { ...d, notes: d.notes.filter((note) => note.id !== noteId) });
-    });
-  }
-
-  protected propose(noteId: number) {
-    this.run(this.api.propose(this.id, this.cardId, { noteId }), () => {
-      this.data.update(
-        (d) =>
-          d && {
-            ...d,
-            notes: d.notes.map((note) =>
-              note.id === noteId ? { ...note, status: 'PROPOSED' as const } : note,
-            ),
-          },
-      );
-      this.notice.set('Заметка отправлена на рассмотрение.');
-    });
   }
 
   protected grade(grade: number) {

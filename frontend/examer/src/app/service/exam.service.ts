@@ -40,6 +40,7 @@ export interface Card {
 export type CardInput = Pick<Card, 'question' | 'answer' | 'minutesToLearn'>;
 
 export interface Note {
+  createdAt: string;
   id: number;
   text: string;
   status: 'LOCAL' | 'PROPOSED' | 'ACCEPTED';

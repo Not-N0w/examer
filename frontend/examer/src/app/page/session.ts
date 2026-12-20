@@ -1,20 +1,30 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
 import { catchError, of, throwError } from 'rxjs';
+import { CardNotes } from '../component/card-notes';
 import { GradeForm } from '../component/grade-form';
 import { RequestState } from '../component/request-state';
 import { Session, StudyService } from '../service/study.service';
 
 @Component({
-  imports: [RouterLink, ButtonDirective, DatePipe, GradeForm],
+  imports: [RouterLink, ButtonDirective, DatePipe, GradeForm, CardNotes, NgTemplateOutlet],
   styles: `
     article {
       padding: 20px 0;
       border-top: 1px solid #d5d8de;
       margin-top: 14px;
+    }
+    .tools {
+      margin: 16px 0 0;
+    }
+    app-card-notes {
+      margin-top: 14px;
+      padding: 16px;
+      border-radius: 14px;
+      background: #f5f6f9;
     }
     h3 {
       margin: 0;
@@ -56,7 +66,9 @@ import { Session, StudyService } from '../service/study.service';
             <article>
               <h3>{{ i + 1 }}. {{ card.question }}</h3>
               <p class="text">{{ card.answer }}</p>
-              <a [routerLink]="['/exams', id, 'cards', card.id]">Заметки и прогресс</a>
+              <ng-container
+                *ngTemplateOutlet="tools; context: { $implicit: card.id, progress: true }"
+              />
             </article>
           }
           <button pButton class="primary" [disabled]="busy()" (click)="advance()">
@@ -68,11 +80,13 @@ import { Session, StudyService } from '../service/study.service';
           @if (revealed()) {
             <p class="text">{{ card.answer }}</p>
             <app-grade-form [busy]="busy()" (graded)="advance($event)" />
-            <p><a [routerLink]="['/exams', id, 'cards', card.id]">Заметки и прогресс</a></p>
           } @else {
             <p>Вспомните ответ и сравните его с карточкой.</p>
             <button pButton class="primary" (click)="revealed.set(true)">Показать ответ</button>
           }
+          <ng-container
+            *ngTemplateOutlet="tools; context: { $implicit: card.id, progress: revealed() }"
+          />
         }
       } @else if (busy()) {
         <p>Загрузка занятия…</p>
@@ -81,12 +95,34 @@ import { Session, StudyService } from '../service/study.service';
         <button pButton class="primary" (click)="start()">Начать занятие</button>
       }
     </section>
+
+    <ng-template #tools let-cardId let-progress="progress">
+      <div class="actions tools">
+        <button
+          class="soft"
+          type="button"
+          [attr.aria-expanded]="notesId() === cardId"
+          (click)="notesId.set(notesId() === cardId ? null : cardId)"
+        >
+          <i class="pi pi-book"></i> {{ notesId() === cardId ? 'Скрыть заметки' : 'Заметки' }}
+        </button>
+        @if (progress) {
+          <a class="soft" [routerLink]="['/exams', id, 'cards', cardId]"
+            ><i class="pi pi-chart-bar"></i> Прогресс</a
+          >
+        }
+      </div>
+      @if (notesId() === cardId) {
+        <app-card-notes [examId]="id" [cardId]="cardId" />
+      }
+    </ng-template>
   `,
 })
 export class SessionPage extends RequestState {
   private readonly study = inject(StudyService);
   protected readonly id = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
   protected readonly session = signal<Session | null>(null);
+  protected readonly notesId = signal<number | null>(null);
   protected readonly revealed = signal(false);
 
   constructor() {
@@ -95,6 +131,7 @@ export class SessionPage extends RequestState {
   }
 
   private readonly show = (session: Session | null) => {
+    this.notesId.set(null);
     this.revealed.set(false);
     if (this.session()?.phase === 'LEARN') window.scrollTo(0, 0);
     this.session.set(session);
