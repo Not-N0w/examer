@@ -70,10 +70,6 @@ public class ExamMember {
         return last.isBefore(cutoff) ? last : cutoff;
     }
 
-    public LocalDate visibleReviewDate(LocalDate date) {
-        return date != null && exam.canStudyNow() && !date.isAfter(lastStudyDay()) ? date : null;
-    }
-
     public boolean isOwner() {
         return role == Role.OWNER && exam.getOwner().getId().equals(id.userId());
     }

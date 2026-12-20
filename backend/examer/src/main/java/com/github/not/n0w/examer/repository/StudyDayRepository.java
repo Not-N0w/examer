@@ -34,9 +34,13 @@ public interface StudyDayRepository extends CrudRepository<StudyDay, Long> {
 
     List<StudyDay> findByUser_IdAndDayBetween(Long userId, LocalDate start, LocalDate end);
 
-    @Query(value = "select day from study_day where user_id = :userId and day >= :today and status = 'DAY_OFF'",
-            nativeQuery = true)
-    List<LocalDate> getDaysOff(Long userId, LocalDate today);
+    @Query(value = """
+            select day from study_day where user_id = :userId and day >= :today and status = 'DAY_OFF'
+            union
+            select e.exam_date from exam_member m join exam e on e.id = m.exam_id
+            where m.user_id = :userId and not m.is_blocked and e.exam_date >= :today
+            """, nativeQuery = true)
+    List<LocalDate> getUnavailableDays(Long userId, LocalDate today);
 
     @Modifying
     @Query(value = """

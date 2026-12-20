@@ -17,6 +17,7 @@ public class CardProgressService {
     private final CardProgressRepository cardProgressRepository;
     private final StudyDayRepository studyDayRepository;
     private final ExamAccess examAccess;
+    private final StudyPlanner planner;
 
     @Transactional(readOnly = true)
     public CardProgressDto getProgress(Long examId, Long cardId) {
@@ -24,7 +25,7 @@ public class CardProgressService {
         var id = new CardProgressId(member.getId().userId(), cardId);
         var progress = cardProgressRepository.findById(id).orElseGet(CardProgress::new);
         return new CardProgressDto(cardId, id.userId(), progress.getCoef(),
-                member.visibleReviewDate(progress.getNextReview()));
+                planner.reviewDates(member).apply(progress.getNextReview()));
     }
 
     @Transactional(propagation = Propagation.MANDATORY)

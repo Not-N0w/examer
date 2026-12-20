@@ -103,15 +103,24 @@ export class ExamPage extends RequestState {
   constructor() {
     super();
     this.load();
+    let day = this.localDay();
     interval(60000)
       .pipe(takeUntilDestroyed())
       .subscribe(() => {
         const exam = this.exam();
         if (!exam || exam.stage === 'FINISHED' || this.busy() || this.action) return;
-        if (Date.now() >= Date.parse(exam.deadline)) {
-          this.run(this.api.get(this.id), (updated) => this.exam.set(updated));
+        const today = this.localDay();
+        if (today !== day || Date.now() >= Date.parse(exam.deadline)) {
+          this.run(this.api.get(this.id), (updated) => {
+            this.exam.set(updated);
+            day = today;
+          });
         }
       });
+  }
+
+  private localDay() {
+    return new Intl.DateTimeFormat('sv-SE', { timeZone: this.auth.timezone() }).format(new Date());
   }
 
   protected load() {
@@ -306,6 +315,9 @@ export class ExamPage extends RequestState {
         : [...cards, saved],
     );
     this.search.set('');
+    if (this.exam()?.stage === 'STUDYING') {
+      this.run(this.api.get(this.id), (exam) => this.exam.set(exam));
+    }
     this.done(message);
   }
 

@@ -25,6 +25,7 @@ import java.util.PriorityQueue;
 import java.util.SortedSet;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.UnaryOperator;
 
 @Service
 @RequiredArgsConstructor
@@ -36,11 +37,24 @@ public class StudyPlanner {
 
     private record Review(LocalDate due, StudyCard card) {}
 
+    UnaryOperator<LocalDate> reviewDates(ExamMember member) {
+        if (!member.getExam().canStudyNow()) return date -> null;
+        var userId = member.getId().userId();
+        var today = studyDays.getToday(userId);
+        var unavailable = new HashSet<>(studyDays.getUnavailableDays(userId, today));
+        var last = member.lastStudyDay();
+        return date -> {
+            if (date == null) return null;
+            if (date.isBefore(today)) date = today;
+            while (unavailable.contains(date)) date = date.plusDays(1);
+            return date.isAfter(last) ? null : date;
+        };
+    }
+
     NavigableMap<LocalDate, StudyDayDto> forecast(Long userId, LocalDate today, List<ExamMember> members,
                                                 List<PlanItem> saved, boolean todayClosed) {
         var days = new TreeMap<LocalDate, StudyDayDto>();
-        var daysOff = new TreeSet<>(studyDays.getDaysOff(userId, today));
-        for (var member : members) daysOff.add(member.getExam().getExamDate());
+        var daysOff = new TreeSet<>(studyDays.getUnavailableDays(userId, today));
         boolean unavailableToday = daysOff.contains(today);
         if (todayClosed) daysOff.add(today);
 
