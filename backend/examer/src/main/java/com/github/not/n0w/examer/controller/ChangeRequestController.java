@@ -31,12 +31,12 @@ public class ChangeRequestController {
     @PostMapping("/change-requests/{requestId}/apply")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void applyChangeRequest(@PathVariable Long examId, @PathVariable Long requestId) {
-        changeRequestService.applyChangeRequest(examId, requestId);
+        changeRequestService.review(examId, requestId, true);
     }
 
     @PostMapping("/change-requests/{requestId}/reject")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void rejectChangeRequest(@PathVariable Long examId, @PathVariable Long requestId) {
-        changeRequestService.rejectChangeRequest(examId, requestId);
+        changeRequestService.review(examId, requestId, false);
     }
 }
