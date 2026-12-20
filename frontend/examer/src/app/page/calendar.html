@@ -1,0 +1,99 @@
+<div class="toolbar">
+  <h1>Календарь</h1>
+  <a routerLink="/">К экзаменам</a>
+</div>
+<section class="panel">
+  <div class="toolbar">
+    <div class="actions">
+      <button pButton aria-label="Предыдущий месяц" [disabled]="busy()" (click)="move(-1)">
+        ←
+      </button>
+      <input
+        pInputText
+        aria-label="Месяц"
+        type="month"
+        [ngModel]="month"
+        (ngModelChange)="load($event)"
+        [disabled]="busy()"
+      />
+      <button pButton aria-label="Следующий месяц" [disabled]="busy()" (click)="move(1)">→</button>
+    </div>
+    <button pButton [disabled]="busy()" (click)="selected = today; load(today.slice(0, 7))">
+      Сегодня
+    </button>
+  </div>
+  <p>
+    <small>Часовой пояс — {{ timezone }}</small>
+  </p>
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  @if (busy()) {
+    <p role="status">Обновляем план…</p>
+  }
+  @if (days().length) {
+    <div class="month">
+      @for (label of weekdays; track label) {
+        <strong>{{ label }}</strong>
+      }
+      @for (d of days(); track d.day; let i = $index) {
+        <button
+          [style.grid-column-start]="i === 0 ? offset + 1 : null"
+          [class.chosen]="d.day === selected"
+          [class.today]="d.day === today"
+          [class.off]="d.status === 'DAY_OFF'"
+          [attr.aria-pressed]="d.day === selected"
+          (click)="selected = d.day"
+        >
+          {{ i + 1 }}
+          @if (d.status === 'DAY_OFF') {
+            <small>Выходной</small>
+          } @else if (d.minutes) {
+            <small>{{ d.minutes }} мин</small>
+          }
+        </button>
+      }
+    </div>
+    @if (selectedDay; as day) {
+      <div class="toolbar">
+        <h2>{{ day.day | date: 'dd.MM.yyyy' }}</h2>
+        @if (day.status !== 'PLANNED' || day.exams.length) {
+          <span class="badge">{{ statuses[day.status] }}</span>
+        }
+        @if (canChange(day)) {
+          <button pButton [disabled]="busy()" (click)="change(day)">
+            {{ day.status === 'DAY_OFF' ? 'Отменить выходной' : 'Сделать выходным' }}
+          </button>
+        }
+      </div>
+      @if (day.exams.length) {
+        <p>
+          Всего {{ day.minutes }} мин · Новых — {{ day.newCards }} · На повторение —
+          {{ day.reviewCards }}
+        </p>
+        @for (exam of day.exams; track exam.examId) {
+          <div class="item actions">
+            <a [routerLink]="['/exams', exam.examId]">{{ exam.title }}</a>
+            <span
+              >{{ exam.minutes }} мин · Новых — {{ exam.newCards }} · На повторение —
+              {{ exam.reviewCards }}</span
+            >
+            @if (exam.done) {
+              <strong>Выполнено</strong>
+            } @else if (day.day < today) {
+              <strong>Пропущено</strong>
+            } @else if (day.day === today) {
+              <a pButton class="primary" [routerLink]="['/exams', exam.examId, 'session']">{{
+                exam.started ? 'Продолжить' : 'Начать занятие'
+              }}</a>
+            } @else {
+              <strong>В плане</strong>
+            }
+          </div>
+        }
+      } @else {
+        <p>Занятий нет.</p>
+      }
+    }
+  }
+</section>
