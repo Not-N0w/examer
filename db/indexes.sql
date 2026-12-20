@@ -4,9 +4,6 @@ CREATE INDEX IF NOT EXISTS idx_card_exam_id
 CREATE INDEX IF NOT EXISTS idx_card_progress_card
     ON card_progress (card_id);
 
-CREATE INDEX IF NOT EXISTS idx_notification_user_created
-    ON notification (user_id, created_at DESC);
-
 CREATE INDEX IF NOT EXISTS idx_note_card_user_created
     ON note (card_id, user_id, created_at DESC);
 

@@ -6,15 +6,10 @@ import com.github.not.n0w.examer.model.dto.RefreshRequest;
 import com.github.not.n0w.examer.model.dto.RegisterRequest;
 import com.github.not.n0w.examer.model.dto.UserDto;
 import com.github.not.n0w.examer.service.AuthService;
-import com.github.not.n0w.examer.service.EmailVerificationService;
 import com.github.not.n0w.examer.service.ExamMemberService;
 import com.github.not.n0w.examer.service.UserService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -29,30 +24,6 @@ public class AuthController {
     private final AuthService authService;
     private final UserService userService;
     private final ExamMemberService examMemberService;
-    private final EmailVerificationService verification;
-
-    public record RegistrationCodeRequest(@NotBlank @Size(max = 50) String login,
-                                          @NotBlank @Email @Size(max = 255) String email) {}
-
-    public record EmailCode(@NotBlank @Pattern(regexp = "[0-9]{6}") String code) {}
-
-    @SecurityRequirements
-    @PostMapping("/public/register/code")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void requestRegistrationCode(@Valid @RequestBody RegistrationCodeRequest request) {
-        verification.sendRegistrationCode(request.login(), request.email());
-    }
-
-    @PostMapping("/me/email/code")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void requestEmailCode(@AuthenticationPrincipal UserDto user) {
-        if (!user.isEmailVerified()) verification.sendCode(user.getEmail(), user.getId());
-    }
-
-    @PostMapping("/me/email/verify")
-    public UserDto verifyEmail(@AuthenticationPrincipal UserDto user, @Valid @RequestBody EmailCode request) {
-        return userService.verifyEmail(user.getId(), request.code());
-    }
 
     @SecurityRequirements
     @PostMapping("/public/login")

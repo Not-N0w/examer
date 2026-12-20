@@ -1,7 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
-import { codeErrors, EmailCode } from '../component/email-code';
 import { Avatar } from '../component/avatar';
 import { Timezone } from '../component/timezone';
 import { RequestState } from '../component/request-state';
@@ -9,7 +8,7 @@ import { AuthService } from '../service/auth.service';
 
 @Component({
   selector: 'app-account',
-  imports: [Avatar, ButtonDirective, RouterLink, Timezone, EmailCode],
+  imports: [Avatar, ButtonDirective, RouterLink, Timezone],
   template: `
     <section class="panel">
       <h1>Мой аккаунт</h1>
@@ -33,31 +32,6 @@ import { AuthService } from '../service/auth.service';
           }
         </div>
         <p><small>PNG или JPEG до 5 МБ. Фото обрежется по центру.</small></p>
-        <section class="email">
-          @if (profile.emailVerified) {
-            <strong>Почта подтверждена</strong>
-            <p>
-              Если к 15:00 по вашему времени вы не начали ни одного занятия из плана на сегодня,
-              напомним об этом по почте.
-            </p>
-          } @else if (sentAt()) {
-            <app-email-code
-              [email]="profile.email"
-              [sentAt]="sentAt()"
-              [busy]="busy()"
-              (verify)="confirmEmail($event)"
-              (resend)="sendCode()"
-            />
-          } @else {
-            <p>
-              Подтвердите почту, чтобы получать напоминания о занятиях после 15:00 по вашему
-              времени.
-            </p>
-            <button type="button" pButton [disabled]="busy()" (click)="sendCode()">
-              Получить код на почту
-            </button>
-          }
-        </section>
         <app-timezone [(value)]="timezone" [disabled]="busy()" (valueChange)="notice.set('')" />
         @if (timezone !== profile.timezone) {
           <p>
@@ -98,14 +72,6 @@ import { AuthService } from '../service/auth.service';
     app-avatar {
       --avatar-size: 96px;
     }
-    .email {
-      margin: 20px 0;
-      padding-block: 18px;
-      border-block: 2px dashed #d1d4db;
-    }
-    .email p {
-      margin: 0 0 12px;
-    }
     .footer {
       margin-top: 24px;
       padding-top: 20px;
@@ -121,20 +87,11 @@ import { AuthService } from '../service/auth.service';
 })
 export class Account extends RequestState {
   readonly auth = inject(AuthService);
-  protected readonly sentAt = signal(0);
   protected timezone = 'Europe/Moscow';
 
   constructor() {
     super();
     this.run(this.auth.me(), (profile) => (this.timezone = profile.timezone));
-  }
-
-  protected sendCode() {
-    this.run(this.auth.requestEmailCode(), () => this.sentAt.set(Date.now()), codeErrors);
-  }
-
-  protected confirmEmail(code: string) {
-    this.run(this.auth.verifyEmail(code), () => this.sentAt.set(0), codeErrors);
   }
 
   protected upload(input: HTMLInputElement) {

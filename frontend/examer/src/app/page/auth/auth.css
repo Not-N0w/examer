@@ -90,14 +90,6 @@ input:focus {
   color: var(--accent);
 }
 
-.back {
-  margin-top: 16px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-}
-
 [role='alert'] {
   margin: 16px 0 0;
   color: #b51a36;

@@ -43,17 +43,3 @@ FROM users u JOIN (
     FROM card_answer GROUP BY user_id, card_id
 ) a ON a.user_id = u.id
 WHERE p.card_id = a.card_id AND p.user_id = a.user_id AND p.coef > 0 AND p.next_review IS NULL;
-
-ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified boolean NOT NULL DEFAULT false;
-
-CREATE TABLE IF NOT EXISTS email_verification (
-    email varchar(255) PRIMARY KEY,
-    user_id bigint REFERENCES users (id) ON DELETE CASCADE,
-    code_hash varchar(100) NOT NULL,
-    sent_at timestamptz NOT NULL DEFAULT now(),
-    attempts_left integer NOT NULL DEFAULT 5
-);
-
-ALTER TABLE notification ADD COLUMN IF NOT EXISTS reminder_day date;
-CREATE UNIQUE INDEX IF NOT EXISTS notification_reminder_day_uq
-    ON notification (user_id, reminder_day) WHERE type = 'REMINDER';
