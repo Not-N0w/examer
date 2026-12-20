@@ -19,6 +19,8 @@ import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.Generated;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 
 @Data
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
@@ -61,6 +63,14 @@ public class ExamMember {
     @Column(name = "joined_at", nullable = false, updatable = false)
     @Setter(AccessLevel.NONE)
     private Instant joinedAt;
+
+    public LocalDate lastStudyDay() {
+        return exam.deadline().minusNanos(1).atZone(ZoneId.of(user.getTimezone())).toLocalDate();
+    }
+
+    public LocalDate visibleReviewDate(LocalDate date) {
+        return date != null && exam.canStudyNow() && !date.isAfter(lastStudyDay()) ? date : null;
+    }
 
     public boolean isOwner() {
         return role == Role.OWNER && exam.getOwner().getId().equals(id.userId());

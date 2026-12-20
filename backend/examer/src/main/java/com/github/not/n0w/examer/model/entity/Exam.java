@@ -9,18 +9,17 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.Setter;
-import lombok.ToString;
 import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.Generated;
 
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 
-@Data
-@EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
-@ToString(callSuper = true, onlyExplicitlyIncluded = true)
+@Getter
+@Setter
 @Entity
 @Table(name = "exam")
 @DynamicUpdate
@@ -47,8 +46,12 @@ public class Exam extends CreatedEntity {
     @JoinColumn(name = "owner_id", nullable = false)
     private User owner;
 
-    public boolean canStudyOn(LocalDate day) {
-        return stage == Stage.STUDYING && day.isBefore(examDate);
+    public Instant deadline() {
+        return examDate.atTime(22, 0).atZone(ZoneId.of(owner.getTimezone())).toInstant();
+    }
+
+    public boolean canStudyNow() {
+        return stage == Stage.STUDYING && Instant.now().isBefore(deadline());
     }
 
     public enum Stage {
