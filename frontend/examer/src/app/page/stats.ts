@@ -13,9 +13,11 @@ import { CardStats, ExamStats, StudyService } from '../service/study.service';
     <div class="toolbar">
       <h1>{{ id ? 'Статистика экзамена' : 'Моя статистика' }}</h1>
       @if (id) {
-        <a [routerLink]="['/exams', id]">К экзамену</a>
+        <a class="soft" [routerLink]="['/exams', id]"
+          ><i class="pi pi-arrow-left"></i> К экзамену</a
+        >
       } @else {
-        <a routerLink="/">К экзаменам</a>
+        <a class="soft" routerLink="/"><i class="pi pi-arrow-left"></i> К экзаменам</a>
       }
     </div>
     @if (error()) {
@@ -78,7 +80,7 @@ import { CardStats, ExamStats, StudyService } from '../service/study.service';
           <section class="panel">
             <div class="toolbar">
               <h2>Карточки</h2>
-              <a routerLink="/stats">Все экзамены</a>
+              <a class="soft" routerLink="/stats">Все экзамены</a>
             </div>
             <div class="table-wrap">
               <table>

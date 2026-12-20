@@ -54,8 +54,16 @@ import { Avatar } from './avatar';
       text-decoration: none;
       font-weight: 800;
     }
-    a:hover {
-      color: var(--accent);
+    .sections a,
+    .account,
+    nav a:not(.p-button) {
+      padding: 8px 10px;
+      border-radius: 10px;
+    }
+    .sections a:hover,
+    .account:hover,
+    nav a:not(.p-button):hover {
+      background: #e7eaf0;
     }
     .account span {
       max-width: min(32vw, 190px);
@@ -64,7 +72,7 @@ import { Avatar } from './avatar';
       text-overflow: ellipsis;
     }
     nav {
-      gap: clamp(12px, 2.5vw, 28px);
+      gap: clamp(2px, 1vw, 14px);
     }
     .logo {
       font-size: 30px;
@@ -79,6 +87,9 @@ import { Avatar } from './avatar';
       }
     }
     @media (max-width: 520px) {
+      .sections a {
+        padding-inline: 5px;
+      }
       .logo {
         font-size: 22px;
       }

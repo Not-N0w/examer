@@ -1,11 +1,19 @@
 .exam-row {
   display: grid;
-  grid-template-columns: 58px minmax(0, 1fr) 110px 145px 120px;
+  grid-template-columns: 58px minmax(0, 1fr);
   align-items: center;
   gap: 12px;
-  padding: 14px 0;
+  padding: 6px 0;
   background: white;
   border-top: 1px solid #d5d8de;
+}
+.row-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px 145px 120px auto;
+  font-weight: 500;
+}
+.name {
+  font-weight: 800;
 }
 .handle {
   display: flex;
@@ -49,8 +57,13 @@
     grid-template-columns: 48px minmax(0, 1fr);
     gap: 6px 12px;
   }
-  .handle {
-    grid-row: span 4;
+  .row-link {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px;
+  }
+  .row-link::after {
+    grid-column: 2;
+    grid-row: 1 / span 4;
   }
   .date,
   .role {
@@ -62,5 +75,7 @@
   animation: fade 350ms ease 5s forwards;
 }
 @keyframes fade {
-  to { opacity: 0; }
+  to {
+    opacity: 0;
+  }
 }

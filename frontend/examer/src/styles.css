@@ -156,18 +156,44 @@ app-auth button.p-button {
   background: #f0f3f8;
 }
 
-.back {
+.back,
+.soft {
   display: inline-flex;
   align-items: center;
-  color: var(--accent);
-  gap: 10px;
-  margin-bottom: 16px;
-  text-decoration: none;
-  font-weight: 800;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 8px 13px;
+  border: 1px solid #cdd2db;
+  border-radius: 10px;
+  background: #f7f8fb;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 750;
+  transition:
+    background 150ms,
+    border-color 150ms;
 }
 
-.back:hover {
-  text-decoration: underline;
+.back {
+  margin-bottom: 18px;
+}
+
+.back:hover,
+.soft:hover:not(:disabled) {
+  border-color: #939ba9;
+  background: #edf0f5;
+}
+
+.soft.danger {
+  color: #a42338;
+  border-color: #edcad0;
+  background: #fff7f7;
+}
+
+.soft.danger:hover:not(:disabled) {
+  background: #ffe4e6;
+  border-color: #df9da9;
 }
 
 .empty {
@@ -233,9 +259,33 @@ app-auth button.p-button {
   }
 }
 
-.workspace main a:not(.p-button) {
-  color: var(--accent);
+.workspace main a {
+  text-decoration: none;
+}
+
+.row-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
   font-weight: 800;
+  padding: 12px;
+  border-radius: 10px;
+}
+
+.row-link::after,
+tbody a::after {
+  content: '\e901';
+  font: 12px primeicons;
+  margin-left: auto;
+  color: #606a7b;
+}
+
+.row-link:hover,
+.row-link:focus-visible,
+tbody tr:has(a):hover,
+tbody tr:focus-within {
+  background: #f0f3f8;
 }
 
 .workspace .stack {
@@ -277,10 +327,25 @@ th {
   background: #f0f3f8;
 }
 
-td a {
-  display: inline-block;
+tbody tr {
+  position: relative;
+}
+
+tbody a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   min-width: 140px;
+  font-weight: 800;
+  color: inherit;
   overflow-wrap: anywhere;
+}
+
+tbody a::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
 }
 
 .text {
@@ -299,6 +364,14 @@ p-select.p-focus {
   box-shadow: 0 0 0 3px #20232b20;
 }
 
-.workspace app-exam-date input:not([hidden]) { padding-right: 48px; }
-app-exam-date .p-datepicker-panel { width: 100%; min-width: 0; }
-app-exam-date .p-datepicker-day { width: min(2.5rem, 8vw); height: min(2.5rem, 8vw); }
+.workspace app-exam-date input:not([hidden]) {
+  padding-right: 48px;
+}
+app-exam-date .p-datepicker-panel {
+  width: 100%;
+  min-width: 0;
+}
+app-exam-date .p-datepicker-day {
+  width: min(2.5rem, 8vw);
+  height: min(2.5rem, 8vw);
+}

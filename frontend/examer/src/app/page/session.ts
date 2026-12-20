@@ -24,7 +24,7 @@ import { Session, StudyService } from '../service/study.service';
     <a class="back" [routerLink]="['/exams', id]">← К экзамену</a>
     <div class="toolbar">
       <h1>Занятие на сегодня</h1>
-      <a routerLink="/calendar">Календарь</a>
+      <a class="soft" routerLink="/calendar"><i class="pi pi-calendar"></i> Календарь</a>
     </div>
     <section class="panel">
       @if (error()) {
@@ -45,7 +45,11 @@ import { Session, StudyService } from '../service/study.service';
         </div>
         @if (s.done) {
           <h2>Занятие завершено</h2>
-          <p><a [routerLink]="['/exams', id, 'stats']">Посмотреть результаты</a></p>
+          <p>
+            <a pButton class="primary" [routerLink]="['/exams', id, 'stats']"
+              >Посмотреть результаты</a
+            >
+          </p>
         } @else if (s.phase === 'LEARN') {
           <h2>Новые вопросы</h2>
           @for (card of s.learningCards; track card.id; let i = $index) {

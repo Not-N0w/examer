@@ -39,17 +39,19 @@
           >
             <span aria-hidden="true">⠿</span> {{ i + 1 }}
           </button>
-          <div class="name">
-            <a [routerLink]="['/exams', exam.id]">{{ exam.title }}</a>
-            @if (exam.atRisk && exam.stage === 'STUDYING') {
-              <small>Есть риск не успеть</small>
-            }
-          </div>
-          <span class="date">{{ exam.examDate | date: 'dd.MM.yyyy' }}</span>
-          <span class="badge" [class.gray]="exam.stage === 'FINISHED'">{{
-            stages[exam.stage]
-          }}</span>
-          <span class="role">{{ roles[exam.role] }}</span>
+          <a class="row-link" [routerLink]="['/exams', exam.id]">
+            <span class="name"
+              >{{ exam.title }}
+              @if (exam.atRisk && exam.stage === 'STUDYING') {
+                <small>Есть риск не успеть</small>
+              }
+            </span>
+            <span class="date">{{ exam.examDate | date: 'dd.MM.yyyy' }}</span>
+            <span class="badge" [class.gray]="exam.stage === 'FINISHED'">{{
+              stages[exam.stage]
+            }}</span>
+            <span class="role">{{ roles[exam.role] }}</span>
+          </a>
         </div>
       }
     </div>

@@ -1,6 +1,6 @@
 <div class="toolbar">
   <h1>Календарь</h1>
-  <a routerLink="/">К экзаменам</a>
+  <a class="soft" routerLink="/"><i class="pi pi-arrow-left"></i> К экзаменам</a>
 </div>
 <section class="panel">
   <div class="toolbar">
@@ -78,9 +78,9 @@
       </div>
       @if (day.examEvents.length) {
         @for (event of day.examEvents; track event.examId) {
-          <p>
-            <a [routerLink]="['/exams', event.examId]">{{ event.title }}</a>
-          </p>
+          <a class="row-link" [routerLink]="['/exams', event.examId]">
+            <i class="pi pi-calendar" aria-hidden="true"></i>{{ event.title }}
+          </a>
         }
       } @else if (day.exams.length) {
         <p>
@@ -89,11 +89,15 @@
         </p>
         @for (exam of day.exams; track exam.examId) {
           <div class="item actions">
-            <a [routerLink]="['/exams', exam.examId]">{{ exam.title }}</a>
-            <span
-              >{{ exam.minutes }} мин · Новых — {{ exam.newCards }} · На повторение —
-              {{ exam.reviewCards }}</span
-            >
+            <a class="row-link" [routerLink]="['/exams', exam.examId]">
+              <span
+                >{{ exam.title }}
+                <small
+                  >{{ exam.minutes }} мин · Новых — {{ exam.newCards }} · На повторение —
+                  {{ exam.reviewCards }}</small
+                ></span
+              >
+            </a>
             @if (exam.done) {
               <strong>Выполнено</strong>
             } @else if (day.day < today) {
