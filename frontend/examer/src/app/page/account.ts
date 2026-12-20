@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { from, switchMap } from 'rxjs';
 import { RouterLink } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
 import { Avatar } from '../component/avatar';
@@ -13,14 +14,20 @@ import { AuthService } from '../service/auth.service';
     <section class="panel">
       <h1>Мой аккаунт</h1>
       @if (auth.profile(); as profile) {
-        <div class="identity">
+        <div class="identity" (dragover)="$event.preventDefault()" (drop)="drop($event)">
           <app-avatar [login]="profile.login" [avatarKey]="profile.avatarObjectKey" />
           <div>
             <h2>{{ profile.login }}</h2>
             <span>{{ profile.email }}</span>
           </div>
         </div>
-        <input hidden #file type="file" accept="image/png,image/jpeg" (change)="upload(file)" />
+        <input
+          hidden
+          #file
+          type="file"
+          accept=".png,.jpg,.jpeg"
+          (change)="upload(file.files?.[0]); file.value = ''"
+        />
         <div class="actions">
           <button pButton type="button" class="primary" [disabled]="busy()" (click)="file.click()">
             {{ profile.avatarObjectKey ? 'Изменить аватар' : 'Загрузить аватар' }}
@@ -31,7 +38,7 @@ import { AuthService } from '../service/auth.service';
             </button>
           }
         </div>
-        <p><small>PNG или JPEG до 5 МБ. Фото обрежется по центру.</small></p>
+        <p><small>Выберите PNG или JPEG до 5 МБ или перетащите фото на аватар.</small></p>
         <app-timezone [(value)]="timezone" [disabled]="busy()" (valueChange)="notice.set('')" />
         @if (timezone !== profile.timezone) {
           <p>
@@ -94,20 +101,53 @@ export class Account extends RequestState {
     this.run(this.auth.me(), (profile) => (this.timezone = profile.timezone));
   }
 
-  protected upload(input: HTMLInputElement) {
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) return;
+  protected drop(event: DragEvent) {
+    event.preventDefault();
+    this.upload(event.dataTransfer?.files[0]);
+  }
+
+  protected upload(file?: File) {
+    if (!file || this.busy()) return;
     this.notice.set('');
     if (file.size > 5 * 1024 * 1024)
       return this.error.set('Размер файла не должен превышать 5 МБ.');
     if (!['image/png', 'image/jpeg'].includes(file.type))
       return this.error.set('Выберите PNG или JPEG.');
-    this.run(this.auth.uploadAvatar(file), () => this.notice.set('Аватар обновлён.'), {
+    const request = from(this.prepareAvatar(file)).pipe(
+      switchMap((image) => this.auth.uploadAvatar(image)),
+    );
+    this.run(request, () => this.notice.set('Аватар обновлён.'), {
       400: 'Не удалось прочитать фото. Выберите PNG или JPEG до 20 мегапикселей.',
       413: 'Размер файла не должен превышать 5 МБ.',
       503: 'Хранилище аватаров временно недоступно.',
     });
+  }
+
+  private async prepareAvatar(file: File) {
+    const image = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => {
+      throw { status: 400 };
+    });
+    try {
+      const { width, height } = image;
+      if (width > 8192 || height > 8192 || width * height > 20_000_000) throw { status: 400 };
+      const side = Math.min(width, height);
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 256;
+      const context = canvas.getContext('2d')!;
+      context.imageSmoothingQuality = 'high';
+      context.drawImage(image, (width - side) / 2, (height - side) / 2, side, side, 0, 0, 256, 256);
+      return await new Promise<File>((resolve, reject) =>
+        canvas.toBlob(
+          (blob) =>
+            blob
+              ? resolve(new File([blob], 'avatar.png', { type: 'image/png' }))
+              : reject({ status: 400 }),
+          'image/png',
+        ),
+      );
+    } finally {
+      image.close();
+    }
   }
 
   protected removeAvatar() {
