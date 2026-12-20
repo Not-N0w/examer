@@ -33,8 +33,7 @@ begin
 end;
 $$ language plpgsql;
 
-drop trigger if exists card_check_insert on card;
-create trigger card_check_insert
+create or replace trigger card_check_insert
     before insert on card
     for each row
     execute function trg_card_check_insert();
@@ -53,10 +52,10 @@ begin
 end;
 $$ language plpgsql;
 
-drop trigger if exists exam_check_stage on exam;
-create trigger exam_check_stage
+create or replace trigger exam_check_stage
     before update of stage on exam
     for each row
+    when (not (old.stage = 'FILLING' and new.stage = 'FINISHED'))
     execute function trg_exam_check_stage();
 
 create or replace function trg_check_card_member() returns trigger as $$
@@ -82,25 +81,20 @@ begin
 end;
 $$ language plpgsql;
 
-drop trigger if exists note_check_member on note;
-create trigger note_check_member
+create or replace trigger note_check_member
     before insert on note
     for each row
     execute function trg_check_card_member();
 
-drop trigger if exists change_request_check_member on change_request;
-create trigger change_request_check_member
+create or replace trigger change_request_check_member
     before insert on change_request
     for each row
     execute function trg_check_card_member();
 
-drop trigger if exists card_answer_check_member on card_answer;
-create trigger card_answer_check_member
+create or replace trigger card_answer_check_member
     before insert on card_answer
     for each row
     execute function trg_check_card_member();
-
-drop trigger if exists card_answer_check_stage on card_answer;
 
 create or replace function trg_plan_item_check() returns trigger as $$
 declare
@@ -119,8 +113,7 @@ begin
 end;
 $$ language plpgsql;
 
-drop trigger if exists plan_item_check on plan_item;
-create trigger plan_item_check
+create or replace trigger plan_item_check
     before insert or update of study_day_id, exam_id on plan_item
     for each row
     execute function trg_plan_item_check();
@@ -143,8 +136,7 @@ begin
 end;
 $$ language plpgsql;
 
-drop trigger if exists exam_member_check_owner on exam_member;
-create trigger exam_member_check_owner
+create or replace trigger exam_member_check_owner
     before insert or update of role on exam_member
     for each row
     execute function trg_exam_member_check_owner();

@@ -21,7 +21,7 @@ returns void as $$
 declare
     request record;
 begin
-    select cr.card_id, c.exam_id, cr.note_id, cr.new_answer, cr.status, e.stage
+    select cr.card_id, c.exam_id, cr.note_id, cr.original_answer, cr.new_answer, cr.status, c.answer, e.stage
     into request
     from change_request cr
     join card c on c.id = cr.card_id
@@ -48,8 +48,12 @@ begin
     where id = p_cr_id;
 
     if p_accept then
+        if request.original_answer is not null and request.original_answer <> coalesce(request.answer, '') then
+            raise exception 'The answer has changed';
+        end if;
         update card
         set answer = case
+                when request.original_answer is not null then request.new_answer
                 when answer is null or answer ~ '^[[:space:]]*$' then request.new_answer
                 else answer || E'\n\n' || request.new_answer
             end,
@@ -63,18 +67,6 @@ begin
     end if;
 end;
 $$ language plpgsql;
-
-create or replace function apply_change_request(p_cr_id bigint, p_moderator_id bigint) returns void as $$
-    select review_change_request(p_cr_id, p_moderator_id, true);
-$$ language sql;
-
-create or replace function submit_change_request(p_cr_id bigint, p_moderator_id bigint) returns void as $$
-    select apply_change_request(p_cr_id, p_moderator_id);
-$$ language sql;
-
-create or replace function reject_change_request(p_cr_id bigint, p_moderator_id bigint) returns void as $$
-    select review_change_request(p_cr_id, p_moderator_id, false);
-$$ language sql;
 
 create or replace function join_exam(p_user_id bigint, p_invite_code varchar) returns bigint as $$
 declare
@@ -135,11 +127,3 @@ begin
     return v_cr_id;
 end;
 $$ language plpgsql;
-
-update change_request cr
-set new_answer = n.text
-from note n
-where cr.note_id = n.id
-  and cr.card_id = n.card_id
-  and cr.status = 'PENDING'
-  and right(cr.new_answer, length(n.text) + 2) = E'\n\n' || n.text;
