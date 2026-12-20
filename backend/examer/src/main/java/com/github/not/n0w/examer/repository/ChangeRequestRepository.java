@@ -22,9 +22,6 @@ public interface ChangeRequestRepository extends CrudRepository<ChangeRequest, L
     @Query(value = "select push_note_as_change_request(:noteId)", nativeQuery = true)
     Long pushNoteAsChangeRequest(Long noteId);
 
-    @Query(value = "select 1 from apply_change_request(:requestId, :moderatorId)", nativeQuery = true)
-    void applyChangeRequest(Long requestId, Long moderatorId);
-
-    @Query(value = "select 1 from reject_change_request(:requestId, :moderatorId)", nativeQuery = true)
-    void rejectChangeRequest(Long requestId, Long moderatorId);
+    @Query(value = "select 1 from review_change_request(:requestId, :moderatorId, :accept)", nativeQuery = true)
+    void review(Long requestId, Long moderatorId, boolean accept);
 }

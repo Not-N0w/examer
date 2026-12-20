@@ -1,5 +1,6 @@
 package com.github.not.n0w.examer.repository;
 
+import com.github.not.n0w.examer.model.dto.ExamStatsDto;
 import com.github.not.n0w.examer.model.entity.ExamMember;
 import com.github.not.n0w.examer.model.entity.ExamMemberId;
 import jakarta.persistence.LockModeType;
@@ -14,14 +15,43 @@ public interface ExamMemberRepository extends CrudRepository<ExamMember, ExamMem
     Optional<ExamMember> findByIdAndBlockedFalse(ExamMemberId id);
 
     @Query("""
-            select m from ExamMember m join fetch m.exam
-            where m.id.userId = :userId and m.blocked = false
-            order by m.priority, m.exam.examDate, m.id.examId
+            select new com.github.not.n0w.examer.model.dto.ExamStatsDto(
+                e.id, e.title, e.examDate, e.stage, count(c.id), count(p.id.cardId),
+                count(c.id) - count(p.id.cardId),
+                cast(coalesce(round(100.0 * count(p.id.cardId) / nullif(count(c.id), 0)), 0) as integer),
+                cast(round(100 * avg(coalesce(p.coef, 0))) as integer), m.atRisk)
+            from ExamMember m join m.exam e
+            left join Card c on c.exam = e and length(trim(c.answer)) > 0
+            left join CardProgress p on p.card = c and p.user = m.user
+                and (p.coef > 0 or p.nextReview is not null)
+            where m.id.userId = :userId and not m.blocked and e.stage <> FILLING
+              and (:examId is null or e.id = :examId)
+            group by e.id, e.title, e.examDate, e.stage, m.priority, m.atRisk
+            order by m.priority, e.examDate, e.id
             """)
-    List<ExamMember> findActiveByUser(Long userId);
+    List<ExamStatsDto> getExamStats(Long userId, Long examId);
+
+    @Query("""
+            select distinct m.id.userId from ExamMember m
+            where m.exam.owner.id = :ownerId and m.exam.stage = STUDYING and not m.blocked
+            order by m.id.userId
+            """)
+    List<Long> findStudentsOfOwner(Long ownerId);
+
+    @Query("select distinct m.id.userId from ExamMember m where not m.blocked and m.exam.stage = STUDYING")
+    List<Long> findStudyingUserIds();
 
     @Query("select m.id.userId from ExamMember m where m.id.examId = :examId and not m.blocked order by m.id.userId")
     List<Long> findActiveUserIds(Long examId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select m from ExamMember m
+            where m.id.examId = :examId and not m.blocked and m.id.userId <> :ownerId
+            order by case when m.role = MODERATOR then 0 else 1 end, m.joinedAt, m.id.userId
+            limit 1
+            """)
+    Optional<ExamMember> findSuccessor(Long examId, Long ownerId);
 
     @Query(value = "select join_exam(:userId, :inviteCode)", nativeQuery = true)
     Long joinExam(Long userId, String inviteCode);
