@@ -10,6 +10,14 @@ import java.util.List;
 import java.util.Optional;
 
 public interface PlanItemRepository extends CrudRepository<PlanItem, Long> {
+    @Query("""
+            select i from PlanItem i join fetch i.studyDay d join fetch i.exam e
+            join ExamMember m on m.exam = e and m.user = d.user
+            where d.user.id = :userId and d.day between :start and :end and not m.blocked
+            order by m.priority, e.examDate, e.id
+            """)
+    List<PlanItem> getCalendarItems(Long userId, LocalDate start, LocalDate end);
+
     List<PlanItem> findAllByStudyDay_Id(Long studyDayId);
 
     @Query(value = """
