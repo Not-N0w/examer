@@ -11,6 +11,7 @@ public class UserDto implements Principal {
     private Long id;
     private String login;
     private String email;
+    private boolean emailVerified;
     private String timezone;
     private String avatarObjectKey;
     private Instant createdAt;

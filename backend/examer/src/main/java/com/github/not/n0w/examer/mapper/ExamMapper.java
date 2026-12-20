@@ -15,6 +15,7 @@ import java.util.List;
 public interface ExamMapper {
     @Mapping(target = ".", source = "exam")
     @Mapping(target = "id", source = "exam.id")
+    @Mapping(target = "deadline", expression = "java(member.getExam().deadline())")
     @Mapping(target = "ownerId", source = "exam.owner.id")
     ExamDto toDto(ExamMember member);
     List<ExamDto> toDtos(List<ExamMember> members);

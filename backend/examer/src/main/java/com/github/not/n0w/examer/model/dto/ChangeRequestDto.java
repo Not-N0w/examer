@@ -30,6 +30,9 @@ public class ChangeRequestDto {
     @Positive(message = "Invalid note ID")
     private Long noteId;
 
+    @JsonProperty(access = READ_ONLY)
+    private String originalAnswer;
+
     private String newAnswer;
 
     @JsonProperty(access = READ_ONLY)

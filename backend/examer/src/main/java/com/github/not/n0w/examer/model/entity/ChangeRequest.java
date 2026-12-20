@@ -9,15 +9,13 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.ToString;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.time.Instant;
 
-@Data
-@EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
-@ToString(callSuper = true, onlyExplicitlyIncluded = true)
+@Getter
+@Setter
 @Entity
 @Table(name = "change_request")
 public class ChangeRequest extends CreatedEntity {
@@ -36,6 +34,9 @@ public class ChangeRequest extends CreatedEntity {
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "note_id", unique = true)
     private Note note;
+
+    @Column(name = "original_answer", columnDefinition = "text")
+    private String originalAnswer;
 
     @Column(name = "new_answer", nullable = false, columnDefinition = "text")
     private String newAnswer;

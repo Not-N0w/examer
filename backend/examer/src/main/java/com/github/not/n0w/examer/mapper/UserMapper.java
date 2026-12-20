@@ -14,6 +14,7 @@ public interface UserMapper {
     @BeanMapping(ignoreByDefault = true)
     @Mapping(target = "login", source = "request.login")
     @Mapping(target = "email", source = "request.email")
+    @Mapping(target = "timezone", source = "request.timezone")
     @Mapping(target = "passwordHash", source = "passwordHash")
     User toEntity(RegisterRequest request, String passwordHash);
 }

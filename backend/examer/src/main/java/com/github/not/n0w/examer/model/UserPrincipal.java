@@ -1,13 +1,11 @@
 package com.github.not.n0w.examer.model;
 
 import com.github.not.n0w.examer.model.dto.UserDto;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
+import lombok.Getter;
 
 import java.util.List;
 
-@Data
-@EqualsAndHashCode(callSuper = true)
+@Getter
 public class UserPrincipal extends org.springframework.security.core.userdetails.User {
     private final UserDto user;
 

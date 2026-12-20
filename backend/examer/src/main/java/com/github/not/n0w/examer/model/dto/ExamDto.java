@@ -28,6 +28,9 @@ public class ExamDto {
     private LocalDate examDate;
 
     @JsonProperty(access = READ_ONLY)
+    private Instant deadline;
+
+    @JsonProperty(access = READ_ONLY)
     private Exam.Stage stage;
 
     @JsonProperty(access = READ_ONLY)
