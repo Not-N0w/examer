@@ -14,15 +14,11 @@ import { AuthService } from '../service/auth.service';
   template: `
     <app-confirmation />
     <section class="panel">
-      <h1>Мой аккаунт</h1>
+      <div class="toolbar">
+        <h1>Мой аккаунт</h1>
+        <a class="soft" routerLink="/"><i class="pi pi-arrow-left"></i> К экзаменам</a>
+      </div>
       @if (auth.profile(); as profile) {
-        <div class="identity" (dragover)="$event.preventDefault()" (drop)="drop($event)">
-          <app-avatar [login]="profile.login" [avatarKey]="profile.avatarObjectKey" />
-          <div>
-            <h2>{{ profile.login }}</h2>
-            <span>{{ profile.email }}</span>
-          </div>
-        </div>
         <input
           hidden
           #file
@@ -30,22 +26,37 @@ import { AuthService } from '../service/auth.service';
           accept=".png,.jpg,.jpeg"
           (change)="upload(file.files?.[0]); file.value = ''"
         />
-        <div class="actions">
-          <button pButton type="button" class="primary" [disabled]="busy()" (click)="file.click()">
-            {{ profile.avatarObjectKey ? 'Изменить аватар' : 'Загрузить аватар' }}
-          </button>
-          @if (profile.avatarObjectKey) {
-            <button pButton type="button" [disabled]="busy()" (click)="removeAvatar()">
-              Удалить аватар
+        <div class="identity" (dragover)="$event.preventDefault()" (drop)="drop($event)">
+          <app-avatar [login]="profile.login" [avatarKey]="profile.avatarObjectKey" />
+          <div class="info">
+            <h2>{{ profile.login }}</h2>
+            <span>{{ profile.email }}</span>
+          </div>
+          <div class="actions">
+            <button type="button" class="soft" [disabled]="busy()" (click)="file.click()">
+              <i class="pi pi-camera"></i>
+              {{ profile.avatarObjectKey ? 'Изменить фото' : 'Загрузить фото' }}
             </button>
-          }
+            @if (profile.avatarObjectKey) {
+              <button
+                type="button"
+                class="soft danger"
+                [disabled]="busy()"
+                (click)="removeAvatar()"
+                title="Удалить аватар"
+                aria-label="Удалить аватар"
+              >
+                <i class="pi pi-trash"></i>
+              </button>
+            }
+          </div>
         </div>
-        <p><small>Выберите PNG или JPEG до 5 МБ или перетащите фото на аватар.</small></p>
+        <small>PNG или JPEG до 5 МБ. Фото можно перетащить на аватар.</small>
         <app-timezone [(value)]="timezone" [disabled]="busy()" (valueChange)="notice.set('')" />
         @if (timezone !== profile.timezone) {
           <p>
             <button pButton class="primary" type="button" [disabled]="busy()" (click)="save()">
-              Сохранить часовой пояс
+              <i class="pi pi-check"></i> Сохранить
             </button>
           </p>
         }
@@ -58,39 +69,78 @@ import { AuthService } from '../service/auth.service';
       @if (error()) {
         <p role="alert">{{ error() }}</p>
       }
-      <div class="actions footer">
-        <a routerLink="/">Мои экзамены</a>
-        <button pButton type="button" [disabled]="busy()" (click)="auth.logout()">Выйти</button>
-        <button class="delete" type="button" [disabled]="busy()" (click)="remove()">
-          Удалить аккаунт
+      <footer>
+        <button class="soft" type="button" [disabled]="busy()" (click)="auth.logout()">
+          <i class="pi pi-sign-out"></i> Выйти
         </button>
-      </div>
+        <button class="soft danger" type="button" [disabled]="busy()" (click)="remove()">
+          <i class="pi pi-trash"></i> Удалить аккаунт
+        </button>
+      </footer>
     </section>
   `,
   styles: `
     .panel {
-      max-width: 580px;
+      max-width: 640px;
       margin: auto;
     }
+    .toolbar {
+      padding-bottom: 20px;
+      border-bottom: 1px solid #d5d8de;
+    }
+    .toolbar h1 {
+      font-size: clamp(26px, 4vw, 32px);
+    }
     .identity {
-      display: flex;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 12px 20px;
       align-items: center;
-      gap: 18px;
-      margin: 24px 0;
+      margin-bottom: 12px;
     }
     app-avatar {
-      --avatar-size: 96px;
+      --avatar-size: 104px;
+      grid-row: span 2;
     }
-    .footer {
+    .info span {
+      color: #586175;
+    }
+    .actions {
+      gap: 8px;
+    }
+    app-timezone {
       margin-top: 24px;
-      padding-top: 20px;
-      border-top: 2px dashed #d1d4db;
     }
-    .delete {
-      background: transparent;
-      border: 0;
-      color: #b51a36;
-      text-decoration: underline;
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 26px;
+      padding-top: 20px;
+      border-top: 1px solid #d5d8de;
+    }
+    @media (max-width: 480px) {
+      app-avatar {
+        --avatar-size: 72px;
+        grid-row: auto;
+      }
+      .identity {
+        gap: 14px;
+      }
+      .actions {
+        grid-column: 1 / -1;
+      }
+      .actions .soft:first-child {
+        flex: 1;
+      }
+      footer {
+        gap: 8px;
+      }
+      footer .soft {
+        padding-inline: 9px;
+      }
     }
   `,
 })
