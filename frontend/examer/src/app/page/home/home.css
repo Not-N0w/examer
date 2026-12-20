@@ -1,0 +1,59 @@
+.exam-row {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) 110px 145px 120px;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  background: white;
+  border-top: 1px solid #d5d8de;
+}
+.handle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 42px;
+  background: #f0f3f8;
+  color: var(--ink);
+  font-weight: 800;
+  border: 1px solid #bec5d0;
+  border-radius: 9px;
+  cursor: grab;
+  touch-action: none;
+}
+.handle span {
+  font-size: 22px;
+}
+.badge {
+  justify-self: start;
+}
+.name small {
+  display: block;
+  color: #b51a36;
+}
+.status {
+  margin-top: 8px;
+  min-height: 22px;
+  font-size: 14px;
+}
+.cdk-drag-preview {
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 2px var(--ink),
+    3px 4px var(--ink);
+}
+.cdk-drag-placeholder {
+  opacity: 0.25;
+}
+@media (max-width: 760px) {
+  .exam-row {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 6px 12px;
+  }
+  .handle {
+    grid-row: span 4;
+  }
+  .date,
+  .role {
+    font-size: 14px;
+  }
+}
