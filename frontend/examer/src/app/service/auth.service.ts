@@ -16,6 +16,8 @@ export interface Profile {
   login: string;
   email: string;
   emailVerified: boolean;
+  serverTime: string;
+  timeOffsetMs: number;
   remindersEnabled: boolean;
   timezone: string;
   avatarObjectKey: string | null;
@@ -34,8 +36,27 @@ export class AuthService {
   private readonly current = signal<Profile | null>(null);
   readonly profile = this.current.asReadonly();
   private loading?: Observable<Profile>;
-  private readonly saveProfile = tap<Profile>((profile) => this.current.set(profile));
+  private readonly baseline = signal(0);
   readonly timezone = computed(() => this.profile()?.timezone ?? 'Europe/Moscow');
+  private readonly saveProfile = tap<Profile>((profile) => {
+    this.baseline.set(Date.parse(profile.serverTime) - performance.now());
+    this.current.set(profile);
+  });
+  readonly today = computed(() =>
+    this.profile()
+      ? new Intl.DateTimeFormat('sv-SE', { timeZone: this.timezone() }).format(this.now())
+      : '',
+  );
+
+  readonly studyTime = computed(() => {
+    const profile = this.profile();
+    return profile ? this.today() + '/' + profile.timeOffsetMs + '/' + profile.timezone : '';
+  });
+
+  now() {
+    return this.baseline() + performance.now();
+  }
+
   private readonly dateFormat = computed(
     () =>
       new Intl.DateTimeFormat('ru-RU', {
@@ -98,9 +119,9 @@ export class AuthService {
     );
   }
 
-  me(): Observable<Profile> {
+  me(refresh = false): Observable<Profile> {
     const profile = this.current();
-    if (profile) return of(profile);
+    if (profile && !refresh) return of(profile);
     return (this.loading ??= this.http.get<Profile>('/api/auth/me').pipe(
       this.saveProfile,
       finalize(() => (this.loading = undefined)),

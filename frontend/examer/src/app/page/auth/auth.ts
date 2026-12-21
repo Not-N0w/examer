@@ -59,7 +59,7 @@ export class Auth extends RequestState {
   protected sendCode() {
     this.run(
       this.auth.requestRegistrationCode(this.login, this.email),
-      () => this.sentAt.set(Date.now()),
+      () => this.sentAt.set(performance.now()),
       codeErrors,
     );
   }

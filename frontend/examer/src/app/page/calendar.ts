@@ -1,7 +1,5 @@
 import { formatDate } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { interval } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
@@ -25,28 +23,22 @@ export class Calendar extends RequestState {
     MISSED: 'Пропущено',
     DAY_OFF: 'Выходной',
   };
-  protected timezone = 'Europe/Moscow';
+  private readonly auth = inject(AuthService);
+  protected readonly timezone = this.auth.timezone;
   protected today = '';
   protected month = '';
-  protected monthDate = new Date();
+  protected monthDate: Date | null = null;
   protected selected = '';
   protected offset = 0;
 
   constructor() {
     super();
-    this.run(inject(AuthService).me(), (user) => {
-      this.timezone = user.timezone;
-      this.updateToday();
-    });
-    interval(60000)
-      .pipe(takeUntilDestroyed())
-      .subscribe(() => this.updateToday());
+    this.run(this.auth.me(), () => {});
+    this.watchStudyTime(() => this.updateToday());
   }
 
   private updateToday() {
-    if (this.busy()) return;
-    const date = new Intl.DateTimeFormat('sv-SE', { timeZone: this.timezone }).format(new Date());
-    if (date === this.today) return;
+    const date = this.auth.today();
     const followToday = this.selected === this.today;
     this.today = date;
     if (followToday) this.selected = date;

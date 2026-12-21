@@ -1,6 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal, viewChild } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { AuthService } from '../../service/auth.service';
 import { CardNotes } from '../../component/card-notes';
 import { Avatar } from '../../component/avatar';
@@ -14,7 +13,7 @@ import { ButtonDirective } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
 import { Popover } from 'primeng/popover';
 import { Textarea } from 'primeng/textarea';
-import { forkJoin, interval, of, switchMap } from 'rxjs';
+import { forkJoin, of, switchMap } from 'rxjs';
 import {
   Card,
   ChangeRequest,
@@ -111,29 +110,22 @@ export class ExamPage extends RequestState {
 
   constructor() {
     super();
-    this.load();
-    let day = this.localDay();
-    interval(60000)
-      .pipe(takeUntilDestroyed())
-      .subscribe(() => {
-        const exam = this.exam();
-        if (!exam || exam.stage === 'FINISHED' || this.busy() || this.action) return;
-        const today = this.localDay();
-        if (today !== day || Date.now() >= Date.parse(exam.deadline)) {
-          this.run(this.api.get(this.id), (updated) => {
-            this.exam.set(updated);
-            day = today;
-          });
-        }
-      });
-  }
-
-  private localDay() {
-    return new Intl.DateTimeFormat('sv-SE', { timeZone: this.auth.timezone() }).format(new Date());
+    this.watchStudyTime(() => this.load());
+    let checked = '';
+    effect(() => {
+      const exam = this.exam();
+      if (!exam || exam.stage === 'FINISHED' || this.busy() || this.action) return;
+      if (this.auth.now() < Date.parse(exam.deadline)) {
+        checked = '';
+      } else if (checked !== exam.deadline) {
+        checked = exam.deadline;
+        this.run(this.api.get(this.id), (updated) => this.exam.set(updated));
+      }
+    });
   }
 
   protected leftLabel(date: string) {
-    return daysLabel(daysUntil(date, this.auth.timezone()));
+    return daysLabel(daysUntil(date, this.auth.today()));
   }
 
   protected toggleCard(id: number) {

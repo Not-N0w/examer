@@ -159,9 +159,8 @@ import { CardStats, ExamStats, StudyService } from '../service/study.service';
                         class="badge"
                         [class.green]="exam.stage === 'STUDYING'"
                         [class.gray]="exam.stage === 'FINISHED'"
-                        >{{
-                        stages[exam.stage]
-                      }}</span>
+                        >{{ stages[exam.stage] }}</span
+                      >
                       <span>{{ exam.examDate | date: 'dd.MM.yyyy' }}</span>
                       @if (exam.atRisk && exam.stage === 'STUDYING') {
                         <span class="badge red">
@@ -294,12 +293,14 @@ export class Stats extends RequestState {
   constructor() {
     super();
     const study = inject(StudyService);
-    this.run(
-      forkJoin({
-        exams: study.stats(this.id),
-        cards: this.id ? study.cardStats(this.id) : of([]),
-      }),
-      (result) => this.data.set(result),
+    this.watchStudyTime(() =>
+      this.run(
+        forkJoin({
+          exams: study.stats(this.id),
+          cards: this.id ? study.cardStats(this.id) : of([]),
+        }),
+        (result) => this.data.set(result),
+      ),
     );
   }
 }

@@ -263,7 +263,7 @@ export class SessionPage extends RequestState {
 
   constructor() {
     super();
-    this.load();
+    this.watchStudyTime(() => this.load());
   }
 
   private readonly show = (session: Session | null) => {

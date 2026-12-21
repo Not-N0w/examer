@@ -647,6 +647,11 @@ app-exam-date .p-datepicker-panel {
   min-width: 0;
 }
 
+app-exam-date .p-datepicker-today .p-datepicker-day:not(.p-datepicker-day-selected) {
+  background: transparent;
+  color: inherit;
+}
+
 app-exam-date .p-datepicker-day {
   width: min(2.5rem, 8vw);
   height: min(2.5rem, 8vw);

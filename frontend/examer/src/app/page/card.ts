@@ -215,14 +215,16 @@ export class CardPage extends RequestState {
   constructor() {
     super();
 
-    this.run(
-      forkJoin({
-        exam: this.api.get(this.id),
-        card: this.api.card(this.id, this.cardId),
-        answers: this.study.answers(this.id, this.cardId),
-        progress: this.study.progress(this.id, this.cardId),
-      }),
-      (data) => this.data.set(data),
+    this.watchStudyTime(() =>
+      this.run(
+        forkJoin({
+          exam: this.api.get(this.id),
+          card: this.api.card(this.id, this.cardId),
+          answers: this.study.answers(this.id, this.cardId),
+          progress: this.study.progress(this.id, this.cardId),
+        }),
+        (data) => this.data.set(data),
+      ),
     );
   }
 

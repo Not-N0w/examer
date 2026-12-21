@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
 import { AuthService } from '../service/auth.service';
+import { catchError, EMPTY, exhaustMap, fromEvent, merge, timer } from 'rxjs';
 import { Avatar } from './avatar';
 
 @Component({
@@ -201,10 +202,12 @@ export class Workspace {
   protected readonly auth = inject(AuthService);
   constructor() {
     if (this.auth.signedIn) {
-      this.auth
-        .me()
-        .pipe(takeUntilDestroyed())
-        .subscribe({ error: () => {} });
+      merge(timer(0, 30000), fromEvent(window, 'focus'))
+        .pipe(
+          exhaustMap(() => this.auth.me(true).pipe(catchError(() => EMPTY))),
+          takeUntilDestroyed(),
+        )
+        .subscribe();
     }
   }
 }

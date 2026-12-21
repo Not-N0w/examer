@@ -275,7 +275,7 @@ export class Account extends RequestState {
   }
 
   protected sendCode() {
-    this.run(this.auth.requestEmailCode(), () => this.sentAt.set(Date.now()), codeErrors);
+    this.run(this.auth.requestEmailCode(), () => this.sentAt.set(performance.now()), codeErrors);
   }
 
   protected verifyEmail(code: string) {

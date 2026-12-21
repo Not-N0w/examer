@@ -30,11 +30,11 @@ export class Home extends RequestState {
 
   constructor() {
     super();
-    if (this.signedIn) this.load();
+    if (this.signedIn) this.watchStudyTime(() => this.load());
   }
 
   protected daysLeft(date: string) {
-    return daysUntil(date, this.auth.timezone());
+    return daysUntil(date, this.auth.today());
   }
 
   protected leftLabel(date: string) {

@@ -1,8 +1,9 @@
 import { formatDate } from '@angular/common';
-import { Component, computed, model, signal } from '@angular/core';
+import { Component, computed, inject, model, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePicker } from 'primeng/datepicker';
 import { InputMask } from 'primeng/inputmask';
+import { AuthService } from '../service/auth.service';
 
 @Component({
   selector: 'app-exam-date',
@@ -31,10 +32,23 @@ import { InputMask } from 'primeng/inputmask';
     @if (expanded()) {
       <p-datepicker
         [inline]="true"
+        [defaultDate]="today()"
         [ngModel]="date()"
         [ngModelOptions]="{ standalone: true }"
         (onSelect)="select($event)"
-      />
+      >
+        <ng-template #date let-day>
+          <span
+            [class.today]="
+              day.year === today()?.getFullYear() &&
+              day.month === today()?.getMonth() &&
+              day.day === today()?.getDate()
+            "
+          >
+            {{ day.day }}
+          </span>
+        </ng-template>
+      </p-datepicker>
     }
   `,
   styles: `
@@ -60,6 +74,10 @@ import { InputMask } from 'primeng/inputmask';
     .field button:hover {
       background: var(--sunken);
     }
+    .today {
+      text-decoration: underline 2px;
+      text-underline-offset: 3px;
+    }
     p-datepicker {
       display: block;
       margin-top: 8px;
@@ -68,6 +86,11 @@ import { InputMask } from 'primeng/inputmask';
 })
 export class ExamDate {
   readonly value = model.required<string>();
+  private readonly auth = inject(AuthService);
+  protected readonly today = computed(() => {
+    const day = this.auth.today();
+    return day ? new Date(day + 'T12:00:00') : null;
+  });
   protected readonly expanded = signal(false);
   protected readonly date = computed(() =>
     this.value() ? new Date(this.value() + 'T00:00:00') : null,
