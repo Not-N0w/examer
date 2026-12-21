@@ -64,6 +64,10 @@ public class ExamMember {
     @Setter(AccessLevel.NONE)
     private Instant joinedAt;
 
+    public Exam.Stage effectiveStage() {
+        return user.now().isBefore(exam.deadline()) ? exam.getStage() : Exam.Stage.FINISHED;
+    }
+
     public LocalDate lastStudyDay() {
         LocalDate last = exam.getExamDate().minusDays(1);
         LocalDate cutoff = exam.deadline().minusNanos(1).atZone(ZoneId.of(user.getTimezone())).toLocalDate();

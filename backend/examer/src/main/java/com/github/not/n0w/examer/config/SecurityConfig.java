@@ -52,6 +52,8 @@ public class SecurityConfig {
                                 "/v3/api-docs/**",
                                 "/v3/api-docs.yaml").permitAll()
                         .requestMatchers(HttpMethod.POST,
+                                "/api/time/advance",
+                                "/api/time/reset",
                                 "/api/auth/public/login",
                                 "/api/auth/public/register",
                                 "/api/auth/public/register/code",

@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
@@ -46,8 +47,14 @@ public class ExamService {
 
     public List<ExamStatsDto> getExamStats(Long examId) {
         Long userId = examAccess.currentUserId();
-        studyDayService.generatePlan(userId);
-        return examMemberRepository.getExamStats(userId, examId);
+        var finished = new HashSet<Long>();
+        for (var member : studyDayService.plannedExams(userId)) {
+            if (member.effectiveStage() == Exam.Stage.FINISHED) finished.add(member.getId().examId());
+        }
+        return examMemberRepository.getExamStats(userId, examId).stream()
+                .map(stats -> finished.contains(stats.examId()) ? stats.finished() : stats)
+                .filter(stats -> stats.stage() != Exam.Stage.FILLING)
+                .toList();
     }
 
     public ExamDto getExam(Long examId) {
@@ -110,7 +117,7 @@ public class ExamService {
     public ExamDto updateExam(Long examId, ExamDto dto) {
         ExamMember owner = examAccess.lockOwner(examId);
         Exam exam = owner.getExam();
-        examAccess.requireOpenExam(exam);
+        examAccess.requireOpenExam(owner);
         exam.setTitle(dto.getTitle().strip());
         if (!exam.getExamDate().equals(dto.getExamDate())) {
             exam.setExamDate(dto.getExamDate());
@@ -158,7 +165,7 @@ public class ExamService {
         ExamMember member = examAccess.lockOwner(examId);
         Exam exam = member.getExam();
 
-        switch (exam.getStage()) {
+        switch (member.effectiveStage()) {
             case FILLING -> {
                 if (cardRepository.countFilledCards(examId) < 10) {
                     throw new ResponseStatusException(HttpStatus.CONFLICT, "At least 10 answered cards are required");

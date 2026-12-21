@@ -8,6 +8,8 @@ import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.DynamicUpdate;
 
+import java.time.Instant;
+
 @Getter
 @Setter
 @Entity
@@ -32,6 +34,13 @@ public class User extends CreatedEntity {
 
     @Column(nullable = false, length = 64)
     private String timezone = "Europe/Moscow";
+
+    @Column(name = "time_offset_ms", nullable = false)
+    private long timeOffsetMs;
+
+    public Instant now() {
+        return Instant.now().plusMillis(timeOffsetMs);
+    }
 
     @Column(name = "manual_priorities", nullable = false)
     private boolean manualPriorities;

@@ -30,7 +30,7 @@ public interface ExamMemberRepository extends CrudRepository<ExamMember, ExamMem
             left join Card c on c.exam = e and length(trim(c.answer)) > 0
             left join CardProgress p on p.card = c and p.user = m.user
                 and (p.coef > 0 or p.nextReview is not null)
-            where m.id.userId = :userId and not m.blocked and e.stage <> FILLING
+            where m.id.userId = :userId and not m.blocked
               and (:examId is null or e.id = :examId)
             group by e.id, e.title, e.examDate, e.stage, m.priority, m.atRisk
             order by m.priority, e.examDate, e.id
@@ -58,6 +58,13 @@ public interface ExamMemberRepository extends CrudRepository<ExamMember, ExamMem
             limit 1
             """)
     Optional<ExamMember> findSuccessor(Long examId, Long ownerId);
+
+    @Query("""
+            select m.id.examId from ExamMember m
+            where m.exam.title = :title and not m.blocked and m.id.userId in :ids
+            group by m.id.examId having count(m) = :size
+            """)
+    List<Long> findSharedExams(String title, List<Long> ids, long size);
 
     @Query(value = "select join_exam(:userId, :inviteCode)", nativeQuery = true)
     Long joinExam(Long userId, String inviteCode);

@@ -9,6 +9,7 @@ import org.mapstruct.Mapping;
 
 @Mapper(config = MappingConfig.class)
 public interface UserMapper {
+    @Mapping(target = "serverTime", expression = "java(user.now())")
     UserDto toDto(User user);
 
     @BeanMapping(ignoreByDefault = true)

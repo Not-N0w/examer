@@ -62,11 +62,12 @@ public class StudySessionService {
 
     @Transactional(readOnly = true)
     public StudySessionDto getSession(Long examId) {
-        Long userId = examAccess.requireMember(examId).getId().userId();
+        var member = examAccess.requireMember(examId);
+        Long userId = member.getId().userId();
         LocalDate today = studyDayRepository.getToday(userId);
         PlanItem item = planItemRepository.findSession(userId, examId, today)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No session for today"));
-        examAccess.requireStudyStage(item.getExam());
+        examAccess.requireStudyStage(member);
         return toDto(item, item.isDone() ? null : currentStep(item));
     }
 

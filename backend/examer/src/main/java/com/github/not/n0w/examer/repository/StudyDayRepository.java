@@ -32,6 +32,13 @@ public interface StudyDayRepository extends CrudRepository<StudyDay, Long> {
             """, nativeQuery = true)
     void markMissed(Long userId, LocalDate today);
 
+    @Modifying
+    @Query(value = """
+            update study_day set status = 'PLANNED'
+            where user_id = :userId and day >= user_today(:userId) and status = 'MISSED'
+            """, nativeQuery = true)
+    void reopenAfterReset(Long userId);
+
     List<StudyDay> findByUser_IdAndDayBetween(Long userId, LocalDate start, LocalDate end);
 
     @Query(value = """

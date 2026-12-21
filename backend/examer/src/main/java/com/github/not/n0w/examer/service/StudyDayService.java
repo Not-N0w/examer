@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Comparator;
@@ -114,13 +115,18 @@ public class StudyDayService {
     }
 
     private NavigableMap<LocalDate, StudyDayDto> generatePlan(Long userId, List<ExamMember> members, LocalDate today) {
+        Instant now = members.isEmpty() ? Instant.now() : members.getFirst().getUser().now();
+        return generatePlan(userId, members, today, now);
+    }
+
+    NavigableMap<LocalDate, StudyDayDto> generatePlan(Long userId, List<ExamMember> members, LocalDate today, Instant now) {
         studyDayRepository.markMissed(userId, today);
         StudyDay day = studyDayRepository.findByUser_IdAndDay(userId, today).orElseGet(StudyDay::new);
         boolean closed = day.getStatus() != StudyDay.Status.PLANNED;
         List<PlanItem> items = day.getId() == null ? List.of() : planItemRepository.findAllByStudyDay_Id(day.getId());
 
         orderExams(members);
-        var forecast = planner.forecast(userId, today, members, items, closed);
+        var forecast = planner.forecast(userId, today, members, items, closed, now);
         if (!closed) {
             saveToday(members, today, day, items, forecast.get(today));
         }

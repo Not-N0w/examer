@@ -127,7 +127,7 @@ public class CardService {
 
     private ExamMember requireCardAccess(Long examId) {
         ExamMember member = examAccess.lockMember(examId);
-        examAccess.requireOpenExam(member.getExam());
+        examAccess.requireOpenExam(member);
         if (member.getExam().getStage() == Exam.Stage.STUDYING && !member.canModerate()) {
             throw new AccessDeniedException("Only the owner or a moderator can change cards during studying");
         }

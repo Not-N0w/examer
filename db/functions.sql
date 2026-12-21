@@ -1,5 +1,6 @@
 create or replace function user_today(p_user_id bigint) returns date as $$
-    select (now() at time zone timezone)::date from users where id = p_user_id;
+    select ((now() + time_offset_ms * interval '1 millisecond') at time zone timezone)::date
+    from users where id = p_user_id;
 $$ language sql;
 
 create or replace function check_exam_moderator(p_user_id bigint, p_exam_id bigint) returns void as $$

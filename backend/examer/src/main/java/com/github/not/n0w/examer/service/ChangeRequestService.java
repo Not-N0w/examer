@@ -29,7 +29,7 @@ public class ChangeRequestService {
 
     public ChangeRequestDto proposeChangeRequest(Long examId, Long cardId, ChangeRequestDto dto) {
         ExamMember member = examAccess.lockMember(examId);
-        examAccess.requireOpenExam(member.getExam());
+        examAccess.requireOpenExam(member);
         Card card = examAccess.requireCard(examId, cardId);
 
         if (dto.getNoteId() != null) {
@@ -52,7 +52,7 @@ public class ChangeRequestService {
 
     public void review(Long examId, Long requestId, boolean accept) {
         var moderator = requireModerator(examAccess.lockMember(examId));
-        if (accept) examAccess.requireOpenExam(moderator.getExam());
+        if (accept) examAccess.requireOpenExam(moderator);
         var request = requirePendingRequest(examId, requestId);
         if (!accept || request.getOriginalAnswer() == null) {
             changeRequestRepository.review(requestId, moderator.getId().userId(), accept);

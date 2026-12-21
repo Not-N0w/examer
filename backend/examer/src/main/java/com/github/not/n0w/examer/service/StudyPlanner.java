@@ -38,7 +38,7 @@ public class StudyPlanner {
     private record Review(LocalDate due, StudyCard card) {}
 
     UnaryOperator<LocalDate> reviewDates(ExamMember member) {
-        if (!member.getExam().canStudyNow()) return date -> null;
+        if (member.effectiveStage() != Exam.Stage.STUDYING) return date -> null;
         var userId = member.getId().userId();
         var today = studyDays.getToday(userId);
         var unavailable = new HashSet<>(studyDays.getUnavailableDays(userId, today));
@@ -52,7 +52,7 @@ public class StudyPlanner {
     }
 
     NavigableMap<LocalDate, StudyDayDto> forecast(Long userId, LocalDate today, List<ExamMember> members,
-                                                List<PlanItem> saved, boolean todayClosed) {
+                                                List<PlanItem> saved, boolean todayClosed, Instant now) {
         var days = new TreeMap<LocalDate, StudyDayDto>();
         var daysOff = new TreeSet<>(studyDays.getUnavailableDays(userId, today));
         boolean unavailableToday = daysOff.contains(today);
@@ -62,14 +62,14 @@ public class StudyPlanner {
         for (var item : saved) {
             if (!item.started() || (unavailableToday && !item.isDone())) continue;
             started.add(item.getExam().getId());
-            if (item.isDone() || item.getExam().canStudyNow()) {
+            if (item.isDone() || item.getExam().canStudyAt(now)) {
                 days.computeIfAbsent(today, StudyDayDto::new).add(item);
             }
         }
 
         for (var member : members) {
             var exam = member.getExam();
-            if (!exam.canStudyNow() || today.isAfter(member.lastStudyDay())) {
+            if (!exam.canStudyAt(now) || today.isAfter(member.lastStudyDay())) {
                 member.setAtRisk(false);
                 continue;
             }
@@ -78,14 +78,14 @@ public class StudyPlanner {
             var queue = new StudyQueue(cards, today, unavailableToday);
             LocalDate last = member.lastStudyDay();
             while (!last.isBefore(today) && daysOff.contains(last)) last = last.minusDays(1);
-            allocate(member, start, last, today, daysOff, days, queue);
+            allocate(member, start, last, today, daysOff, days, queue, now);
             member.setAtRisk(queue.hasWorkBy(last));
         }
         return days;
     }
 
     private void allocate(ExamMember member, LocalDate start, LocalDate last, LocalDate today,
-                          SortedSet<LocalDate> daysOff, NavigableMap<LocalDate, StudyDayDto> days, StudyQueue queue) {
+                          SortedSet<LocalDate> daysOff, NavigableMap<LocalDate, StudyDayDto> days, StudyQueue queue, Instant now) {
         var exam = member.getExam();
         if (start.isAfter(last)) return;
         long remaining = ChronoUnit.DAYS.between(start, last) + 1 - daysOff.subSet(start, last.plusDays(1)).size();
@@ -95,7 +95,7 @@ public class StudyPlanner {
             int available = DAILY_MINUTES - (planned == null ? 0 : planned.getMinutes());
             if (day.equals(last)) {
                 var zone = ZoneId.of(member.getUser().getTimezone());
-                var from = day.equals(today) ? Instant.now() : day.atStartOfDay(zone).toInstant();
+                var from = day.equals(today) ? now : day.atStartOfDay(zone).toInstant();
                 var midnight = day.plusDays(1).atStartOfDay(zone).toInstant();
                 var until = exam.deadline().isBefore(midnight) ? exam.deadline() : midnight;
                 long minutes = Duration.between(from, until).toMinutes();

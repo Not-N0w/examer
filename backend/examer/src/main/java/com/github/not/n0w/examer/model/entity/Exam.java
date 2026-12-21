@@ -50,8 +50,8 @@ public class Exam extends CreatedEntity {
         return examDate.atTime(22, 0).atZone(ZoneId.of(owner.getTimezone())).toInstant();
     }
 
-    public boolean canStudyNow() {
-        return stage == Stage.STUDYING && Instant.now().isBefore(deadline());
+    public boolean canStudyAt(Instant now) {
+        return stage == Stage.STUDYING && now.isBefore(deadline());
     }
 
     public enum Stage {
