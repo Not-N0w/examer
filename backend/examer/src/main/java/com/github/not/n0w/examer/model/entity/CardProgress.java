@@ -54,9 +54,11 @@ public class CardProgress {
     }
 
     public static int reviewInterval(double coefficient) {
-        if (coefficient < 0.5) return 1;
-        if (coefficient < 0.75) return 2;
-        if (coefficient < 0.9) return 4;
-        return 7;
+        return switch (coefficient) {
+            case double v when v < 0.5 -> 1;
+            case double v when v < 0.75 -> 2;
+            case double v when v < 0.9 -> 4;
+            default -> 7;
+        };
     }
 }

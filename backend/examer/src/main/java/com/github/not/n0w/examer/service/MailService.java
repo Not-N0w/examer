@@ -1,5 +1,6 @@
 package com.github.not.n0w.examer.service;
 
+import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.NestedExceptionUtils;
@@ -20,6 +21,7 @@ public class MailService {
             Pattern.compile("(?m)^[45][0-9]{2}\\b(?:[ -][45]\\.[0-9]{1,3}\\.[0-9]{1,3})?");
     private final JavaMailSender sender;
     private final String from;
+    @Getter
     private final boolean configured;
 
     public MailService(JavaMailSender sender, @Value("${spring.mail.username}") String username,
@@ -31,10 +33,6 @@ public class MailService {
             log.warn("SMTP not configured: username present={}, password present={}",
                     !username.isBlank(), !password.isBlank());
         }
-    }
-
-    public boolean isConfigured() {
-        return configured;
     }
 
     public void send(String email, String subject, String text) {
