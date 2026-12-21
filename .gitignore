@@ -12,3 +12,7 @@ dist/
 out-tsc/
 coverage/
 npm-debug.log*
+
+frontend/examer/src-tmp/
+frontend/examer/src.zip
+~$*
