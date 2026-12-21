@@ -23,26 +23,48 @@ import java.util.List;
 public class ExamController {
     private static final String JOIN_PATH = "/join/{inviteCode:[0-9a-f]{32}}";
 
-    private final ExamService examService;
+    private final ExamService exams;
 
     @GetMapping
     public List<ExamDto> getExams() {
-        return examService.getExams();
+        return exams.getExams();
     }
 
     @GetMapping("/stats")
     public List<ExamStatsDto> getExamStats(@RequestParam(required = false) Long examId) {
-        return examService.getExamStats(examId);
+        return exams.getExamStats(examId);
     }
 
     @GetMapping("/{examId}")
     public ExamDto getExam(@PathVariable Long examId) {
-        return examService.getExam(examId);
+        return exams.getExam(examId);
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public ExamDto createExam(@Valid @RequestBody ExamInput request) {
+        return exams.createExam(request);
+    }
+
+    @PatchMapping("/{examId}")
+    public ExamDto updateExam(@PathVariable Long examId, @Valid @RequestBody ExamInput request) {
+        return exams.updateExam(examId, request);
+    }
+
+    @DeleteMapping("/{examId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteExam(@PathVariable Long examId) {
+        exams.deleteExam(examId);
+    }
+
+    @PostMapping("/{examId}/next-stage")
+    public ExamDto nextStage(@PathVariable Long examId) {
+        return exams.nextStage(examId);
     }
 
     @GetMapping("/{examId}/invite")
     public ExamInviteDto getInvite(@PathVariable Long examId) {
-        String code = examService.getExam(examId).inviteCode();
+        String code = exams.getExam(examId).inviteCode();
         String url = ServletUriComponentsBuilder.fromCurrentContextPath()
                 .path("/api/exams/join/{inviteCode}")
                 .buildAndExpand(code)
@@ -52,46 +74,24 @@ public class ExamController {
 
     @GetMapping(JOIN_PATH)
     public ExamPreviewDto previewInvite(@PathVariable String inviteCode) {
-        return examService.previewInvite(inviteCode);
+        return exams.previewInvite(inviteCode);
     }
 
     @PostMapping(JOIN_PATH)
     @ResponseStatus(HttpStatus.CREATED)
     public ExamDto joinExam(@PathVariable String inviteCode) {
-        return examService.joinExam(inviteCode);
-    }
-
-    @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public ExamDto createExam(@Valid @RequestBody ExamInput dto) {
-        return examService.createExam(dto);
-    }
-
-    @PatchMapping("/{examId}")
-    public ExamDto updateExam(@PathVariable Long examId, @Valid @RequestBody ExamInput dto) {
-        return examService.updateExam(examId, dto);
-    }
-
-    @DeleteMapping("/{examId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteExam(@PathVariable Long examId) {
-        examService.deleteExam(examId);
-    }
-
-    @DeleteMapping("/priority")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void resetPriorities() {
-        examService.resetPriorities();
+        return exams.joinExam(inviteCode);
     }
 
     @PatchMapping("/priority")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void updatePriorities(@RequestBody @NotEmpty List<@NotNull @Valid ExamPriorityDto> priorities) {
-        examService.updatePriorities(priorities);
+        exams.updatePriorities(priorities);
     }
 
-    @PostMapping("/{examId}/next-stage")
-    public ExamDto nextStage(@PathVariable Long examId) {
-        return examService.nextStage(examId);
+    @DeleteMapping("/priority")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetPriorities() {
+        exams.resetPriorities();
     }
 }

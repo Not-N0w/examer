@@ -14,30 +14,30 @@ import java.util.List;
 @RequestMapping("/api/exams/{examId}")
 @RequiredArgsConstructor
 public class ChangeRequestController {
-    private final ChangeRequestService changeRequestService;
+    private final ChangeRequestService requests;
 
     @PostMapping("/cards/{cardId}/change-requests")
     @ResponseStatus(HttpStatus.CREATED)
     public ChangeRequestDto proposeChangeRequest(@PathVariable Long examId,
                                                  @PathVariable Long cardId,
-                                                 @Valid @RequestBody Proposal dto) {
-        return changeRequestService.proposeChangeRequest(examId, cardId, dto);
+                                                 @Valid @RequestBody Proposal request) {
+        return requests.proposeChangeRequest(examId, cardId, request);
     }
 
     @GetMapping("/change-requests")
     public List<ChangeRequestDto> getPendingChangeRequests(@PathVariable Long examId) {
-        return changeRequestService.getPendingChangeRequests(examId);
+        return requests.getPendingChangeRequests(examId);
     }
 
     @PostMapping("/change-requests/{requestId}/apply")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void applyChangeRequest(@PathVariable Long examId, @PathVariable Long requestId) {
-        changeRequestService.review(examId, requestId, true);
+        requests.review(examId, requestId, true);
     }
 
     @PostMapping("/change-requests/{requestId}/reject")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void rejectChangeRequest(@PathVariable Long examId, @PathVariable Long requestId) {
-        changeRequestService.review(examId, requestId, false);
+        requests.review(examId, requestId, false);
     }
 }

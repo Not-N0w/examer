@@ -12,40 +12,40 @@ import java.util.List;
 @RequestMapping("/api/exams/{examId}/members")
 @RequiredArgsConstructor
 public class ExamMemberController {
-    private final ExamMemberService examMemberService;
+    private final ExamMemberService members;
 
     @GetMapping
     public List<ExamMemberDto> getMembers(@PathVariable Long examId) {
-        return examMemberService.getMembers(examId);
+        return members.getMembers(examId);
     }
 
     @PutMapping("/{userId}/moderator")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void assignModerator(@PathVariable Long examId, @PathVariable Long userId) {
-        examMemberService.setModerator(examId, userId, true);
+        members.setModerator(examId, userId, true);
     }
 
     @DeleteMapping("/{userId}/moderator")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void removeModerator(@PathVariable Long examId, @PathVariable Long userId) {
-        examMemberService.setModerator(examId, userId, false);
+        members.setModerator(examId, userId, false);
     }
 
     @PutMapping("/{userId}/block")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void blockMember(@PathVariable Long examId, @PathVariable Long userId) {
-        examMemberService.setBlocked(examId, userId, true);
+        members.setBlocked(examId, userId, true);
     }
 
     @DeleteMapping("/{userId}/block")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void unblockMember(@PathVariable Long examId, @PathVariable Long userId) {
-        examMemberService.setBlocked(examId, userId, false);
+        members.setBlocked(examId, userId, false);
     }
 
     @DeleteMapping("/me")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void leaveExam(@PathVariable Long examId) {
-        examMemberService.leaveExam(examId);
+        members.leaveExam(examId);
     }
 }

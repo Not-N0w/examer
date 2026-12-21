@@ -20,51 +20,51 @@ import java.util.List;
 @RequestMapping("/api/exams/{examId}/cards")
 @RequiredArgsConstructor
 public class CardController {
-    private final CardService cardService;
+    private final CardService cards;
 
     @GetMapping
     public List<CardDto> getCards(@PathVariable Long examId, @RequestParam(defaultValue = "") String search) {
-        return cardService.getCards(examId, search);
-    }
-
-    @PostMapping("/import")
-    public int importQuestions(@PathVariable Long examId, @RequestParam MultipartFile file) throws IOException {
-        return cardService.importQuestions(examId, new String(file.getBytes(), StandardCharsets.UTF_8));
-    }
-
-    @GetMapping(value = "/export", produces = "text/plain;charset=UTF-8")
-    public ResponseEntity<byte[]> exportCards(@PathVariable Long examId) {
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=exam-" + examId + ".txt")
-                .body(cardService.exportCards(examId).getBytes(StandardCharsets.UTF_8));
+        return cards.getCards(examId, search);
     }
 
     @GetMapping("/stats")
     public List<CardStatsDto> getCardStats(@PathVariable Long examId) {
-        return cardService.getCardStats(examId);
+        return cards.getCardStats(examId);
     }
 
     @GetMapping("/{cardId}")
     public CardDto getCard(@PathVariable Long examId, @PathVariable Long cardId) {
-        return cardService.getCard(examId, cardId);
+        return cards.getCard(examId, cardId);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public CardDto addCard(@PathVariable Long examId, @Valid @RequestBody CardInput dto) {
-        return cardService.addCard(examId, dto);
+    public CardDto addCard(@PathVariable Long examId, @Valid @RequestBody CardInput request) {
+        return cards.addCard(examId, request);
     }
 
     @PatchMapping("/{cardId}")
     public CardDto updateCard(@PathVariable Long examId,
                               @PathVariable Long cardId,
-                              @Valid @RequestBody CardInput dto) {
-        return cardService.updateCard(examId, cardId, dto);
+                              @Valid @RequestBody CardInput request) {
+        return cards.updateCard(examId, cardId, request);
     }
 
     @DeleteMapping("/{cardId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteCard(@PathVariable Long examId, @PathVariable Long cardId) {
-        cardService.deleteCard(examId, cardId);
+        cards.deleteCard(examId, cardId);
+    }
+
+    @PostMapping("/import")
+    public int importQuestions(@PathVariable Long examId, @RequestParam MultipartFile file) throws IOException {
+        return cards.importQuestions(examId, new String(file.getBytes(), StandardCharsets.UTF_8));
+    }
+
+    @GetMapping(value = "/export", produces = "text/plain;charset=UTF-8")
+    public ResponseEntity<String> exportCards(@PathVariable Long examId) {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=exam-" + examId + ".txt")
+                .body(cards.exportCards(examId));
     }
 }
