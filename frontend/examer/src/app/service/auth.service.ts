@@ -15,6 +15,8 @@ import {
 export interface Profile {
   login: string;
   email: string;
+  emailVerified: boolean;
+  remindersEnabled: boolean;
   timezone: string;
   avatarObjectKey: string | null;
 }
@@ -55,8 +57,34 @@ export class AuthService {
     return this.authenticate('login', { login, password });
   }
 
-  register(login: string, email: string, password: string, timezone: string) {
-    return this.authenticate('register', { login, email, password, timezone });
+  requestRegistrationCode(login: string, email: string) {
+    return this.http.post<void>('/api/auth/public/register/code', { login, email });
+  }
+
+  register(
+    login: string,
+    email: string,
+    password: string,
+    timezone: string,
+    code: string,
+    remindersEnabled: boolean,
+  ) {
+    return this.authenticate('register', {
+      login,
+      email,
+      password,
+      timezone,
+      code,
+      remindersEnabled,
+    });
+  }
+
+  requestEmailCode() {
+    return this.http.post<void>('/api/auth/me/email/code', {});
+  }
+
+  verifyEmail(code: string) {
+    return this.http.post<Profile>('/api/auth/me/email/verify', { code }).pipe(this.saveProfile);
   }
 
   refresh() {
@@ -78,6 +106,10 @@ export class AuthService {
       finalize(() => (this.loading = undefined)),
       shareReplay({ bufferSize: 1, refCount: true }),
     ));
+  }
+
+  updateReminders(enabled: boolean) {
+    return this.http.patch<Profile>('/api/auth/me/reminders', { enabled }).pipe(this.saveProfile);
   }
 
   updateTimezone(timezone: string) {

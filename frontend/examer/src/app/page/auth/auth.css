@@ -79,7 +79,29 @@ label {
   font-size: 17px;
 }
 
-input {
+.edit {
+  margin-top: 20px;
+}
+
+.consent {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.consent input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--ink);
+  cursor: inherit;
+}
+
+.field input {
   width: 100%;
   min-width: 0;
   height: 54px;

@@ -19,89 +19,115 @@
   </a>
 </nav>
 
-<h1>{{ register ? 'Создать аккаунт' : 'С возвращением' }}</h1>
+@if (sentAt()) {
+  <h1>Подтвердите почту</h1>
+  <app-email-code
+    [email]="email"
+    [sentAt]="sentAt()"
+    [busy]="busy()"
+    (verify)="confirm($event)"
+    (resend)="sendCode()"
+  />
+  <button type="button" class="soft edit" [disabled]="busy()" (click)="edit()">
+    <i class="pi pi-arrow-left" aria-hidden="true"></i> Изменить данные
+  </button>
+} @else {
+  <h1>{{ register ? 'Создать аккаунт' : 'С возвращением' }}</h1>
 
-<form (ngSubmit)="submit()" (input)="error.set('')" ngNativeValidate>
-  @if (next.startsWith('/join/')) {
-    <span>После {{ register ? 'регистрации' : 'входа' }} откроется приглашение на экзамен.</span>
-  }
-  <div>
-    <label for="login">Логин</label>
-    <div class="field">
-      <i class="pi pi-user" aria-hidden="true"></i>
-      <input
-        pInputText
-        id="login"
-        name="login"
-        [(ngModel)]="login"
-        [readOnly]="busy()"
-        required
-        maxlength="50"
-        autocomplete="username"
-        autocapitalize="none"
-        placeholder="Введите логин"
-      />
-    </div>
-  </div>
-
-  @if (register) {
+  <form (ngSubmit)="submit()" (input)="error.set('')" ngNativeValidate>
+    @if (next.startsWith('/join/')) {
+      <span>После {{ register ? 'регистрации' : 'входа' }} откроется приглашение на экзамен.</span>
+    }
     <div>
-      <label for="email">Электронная почта</label>
+      <label for="login">Логин</label>
       <div class="field">
-        <i class="pi pi-envelope" aria-hidden="true"></i>
+        <i class="pi pi-user" aria-hidden="true"></i>
         <input
           pInputText
-          id="email"
-          name="email"
-          [(ngModel)]="email"
-          type="email"
+          id="login"
+          name="login"
+          [(ngModel)]="login"
           [readOnly]="busy()"
           required
-          maxlength="255"
-          autocomplete="email"
-          placeholder="name@example.com"
+          maxlength="50"
+          autocomplete="username"
+          autocapitalize="none"
+          placeholder="Введите логин"
         />
       </div>
     </div>
-  }
 
-  <div>
-    <label for="password">Пароль</label>
-    <div class="field">
-      <i class="pi pi-lock" aria-hidden="true"></i>
-      <input
-        pInputText
-        id="password"
-        name="password"
-        [(ngModel)]="password"
-        [readOnly]="busy()"
-        required
-        [type]="masked ? 'password' : 'text'"
-        [autocomplete]="register ? 'new-password' : 'current-password'"
-        [placeholder]="register ? 'Придумайте пароль' : 'Введите пароль'"
-      />
-      <button
-        type="button"
-        class="reveal"
-        (click)="masked = !masked"
-        [attr.aria-label]="masked ? 'Показать пароль' : 'Скрыть пароль'"
-      >
-        <i [class]="masked ? 'pi pi-eye' : 'pi pi-eye-slash'" aria-hidden="true"></i>
-      </button>
+    @if (register) {
+      <div>
+        <label for="email">Электронная почта</label>
+        <div class="field">
+          <i class="pi pi-envelope" aria-hidden="true"></i>
+          <input
+            pInputText
+            id="email"
+            name="email"
+            [(ngModel)]="email"
+            type="email"
+            [readOnly]="busy()"
+            required
+            maxlength="255"
+            autocomplete="email"
+            placeholder="name@example.com"
+          />
+        </div>
+      </div>
+    }
+
+    <div>
+      <label for="password">Пароль</label>
+      <div class="field">
+        <i class="pi pi-lock" aria-hidden="true"></i>
+        <input
+          pInputText
+          id="password"
+          name="password"
+          [(ngModel)]="password"
+          [readOnly]="busy()"
+          required
+          [type]="masked ? 'password' : 'text'"
+          [autocomplete]="register ? 'new-password' : 'current-password'"
+          [placeholder]="register ? 'Придумайте пароль' : 'Введите пароль'"
+        />
+        <button
+          type="button"
+          class="reveal"
+          (click)="masked = !masked"
+          [attr.aria-label]="masked ? 'Показать пароль' : 'Скрыть пароль'"
+        >
+          <i [class]="masked ? 'pi pi-eye' : 'pi pi-eye-slash'" aria-hidden="true"></i>
+        </button>
+      </div>
     </div>
-  </div>
 
-  @if (register) {
-    <app-timezone [(value)]="timezone" [disabled]="busy()" />
-  }
+    @if (register) {
+      <app-timezone [(value)]="timezone" [disabled]="busy()" />
+      <label class="consent">
+        <input
+          type="checkbox"
+          name="remindersEnabled"
+          [(ngModel)]="remindersEnabled"
+          [disabled]="busy()"
+        />
+        <span
+          >Хочу получать напоминания по почте, если к 15:00 не начну занятие
+          <small>(необязательно)</small></span
+        >
+      </label>
+    }
 
-  <footer>
-    <button pButton type="submit" class="submit" [disabled]="busy()">
-      {{ busy() ? 'Подождите…' : register ? 'Зарегистрироваться' : 'Войти' }}
-      <i class="pi pi-arrow-right" aria-hidden="true"></i>
-    </button>
-  </footer>
-</form>
+    <footer>
+      <button pButton type="submit" class="submit" [disabled]="busy()">
+        {{ busy() ? 'Подождите…' : register ? 'Получить код на почту' : 'Войти' }}
+        <i class="pi pi-arrow-right" aria-hidden="true"></i>
+      </button>
+    </footer>
+  </form>
+}
 @if (error()) {
   <p role="alert">{{ error() }}</p>
 }

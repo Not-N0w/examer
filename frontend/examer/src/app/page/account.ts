@@ -1,7 +1,8 @@
-import { Component, viewChild, inject } from '@angular/core';
+import { Component, viewChild, inject, signal } from '@angular/core';
 import { from, switchMap } from 'rxjs';
 import { ButtonDirective } from 'primeng/button';
 import { Avatar } from '../component/avatar';
+import { codeErrors, EmailCode } from '../component/email-code';
 import { Timezone } from '../component/timezone';
 import { Confirmation } from '../component/modal';
 import { RequestState } from '../component/request-state';
@@ -9,7 +10,7 @@ import { AuthService } from '../service/auth.service';
 
 @Component({
   selector: 'app-account',
-  imports: [Confirmation, Avatar, ButtonDirective, Timezone],
+  imports: [Confirmation, Avatar, ButtonDirective, Timezone, EmailCode],
   template: `
     <app-confirmation />
     <div class="page-head">
@@ -55,16 +56,50 @@ import { AuthService } from '../service/auth.service';
             <app-timezone [(value)]="timezone" [disabled]="busy()" (valueChange)="notice.set('')" />
             @if (timezone !== profile.timezone) {
               <p>
-                <button
-                  pButton
-                  class="primary"
-                  type="button"
-                  [disabled]="busy()"
-                  (click)="save()"
-                >
+                <button pButton class="primary" type="button" [disabled]="busy()" (click)="save()">
                   <i class="pi pi-check" aria-hidden="true"></i> Сохранить
                 </button>
               </p>
+            }
+          </div>
+          <div class="zone reminders">
+            <div>
+              <strong id="reminder-label">Напоминания по почте</strong>
+              <small id="reminder-hint"
+                >Если к 15:00 по вашему времени занятие ещё не начато.</small
+              >
+            </div>
+            @if (profile.emailVerified || profile.remindersEnabled) {
+              <button
+                type="button"
+                role="switch"
+                aria-labelledby="reminder-label"
+                aria-describedby="reminder-hint"
+                [attr.aria-checked]="profile.remindersEnabled"
+                class="soft"
+                [class.primary]="profile.remindersEnabled"
+                [disabled]="busy()"
+                (click)="setReminders(!profile.remindersEnabled)"
+              >
+                <i
+                  [class]="profile.remindersEnabled ? 'pi pi-bell' : 'pi pi-bell-slash'"
+                  aria-hidden="true"
+                ></i>
+                {{ profile.remindersEnabled ? 'Включены' : 'Выключены' }}
+              </button>
+            } @else if (sentAt()) {
+              <app-email-code
+                [email]="profile.email"
+                [sentAt]="sentAt()"
+                [busy]="busy()"
+                (verify)="verifyEmail($event)"
+                (resend)="sendCode()"
+              />
+            } @else {
+              <small>Чтобы включить напоминания, сначала подтвердите почту.</small>
+              <button type="button" class="soft" [disabled]="busy()" (click)="sendCode()">
+                Получить код на почту
+              </button>
             }
           </div>
         } @else if (busy()) {
@@ -128,6 +163,23 @@ import { AuthService } from '../service/auth.service';
     .zone p {
       margin: 18px 0 0;
     }
+    .reminders {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .reminders > div {
+      flex: 1 1 280px;
+    }
+    .reminders small {
+      display: block;
+      margin-top: 4px;
+    }
+    app-email-code {
+      width: 100%;
+    }
     .session-card {
       display: flex;
       align-items: center;
@@ -159,6 +211,7 @@ import { AuthService } from '../service/auth.service';
 export class Account extends RequestState {
   private readonly confirmation = viewChild.required(Confirmation);
   readonly auth = inject(AuthService);
+  protected readonly sentAt = signal(0);
   protected timezone = 'Europe/Moscow';
 
   constructor() {
@@ -219,6 +272,26 @@ export class Account extends RequestState {
     if (await this.confirmation().ask('Удалить аватар?', 'Удалить')) {
       this.run(this.auth.removeAvatar(), () => this.notice.set('Аватар удалён.'));
     }
+  }
+
+  protected sendCode() {
+    this.run(this.auth.requestEmailCode(), () => this.sentAt.set(Date.now()), codeErrors);
+  }
+
+  protected verifyEmail(code: string) {
+    this.run(this.auth.verifyEmail(code), () => this.notice.set('Почта подтверждена.'), codeErrors);
+  }
+
+  protected setReminders(enabled: boolean) {
+    this.run(
+      this.auth.updateReminders(enabled),
+      (profile) => {
+        this.notice.set(
+          profile.remindersEnabled ? 'Напоминания включены.' : 'Напоминания выключены.',
+        );
+      },
+      { 409: 'Сначала подтвердите почту.' },
+    );
   }
 
   protected save() {
