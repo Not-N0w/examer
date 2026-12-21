@@ -27,7 +27,7 @@ public class AvatarController {
     }
 
     @GetMapping("/auth/me/avatar")
-    public ResponseEntity<byte[]> get(@AuthenticationPrincipal UserDto user) {
+    public ResponseEntity<byte[]> myAvatar(@AuthenticationPrincipal UserDto user) {
         return image(avatars.read(user.getAvatarObjectKey()));
     }
 
@@ -37,6 +37,9 @@ public class AvatarController {
     }
 
     private ResponseEntity<byte[]> image(byte[] bytes) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.IMAGE_PNG).body(bytes);
+        return ResponseEntity.ok()
+                .contentType(MediaType.IMAGE_PNG)
+                .cacheControl(CacheControl.noStore())
+                .body(bytes);
     }
 }

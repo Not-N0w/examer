@@ -3,23 +3,18 @@ package com.github.not.n0w.examer.model.entity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
 
 @Getter
 @Setter
 @Entity
-@Table(name = "card")
 public class Card extends CreatedEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "exam_id", nullable = false)
     private Exam exam;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "author_id")
     private User author;
 
     @Column(nullable = false, columnDefinition = "text")
@@ -31,6 +26,6 @@ public class Card extends CreatedEntity {
     @Column(name = "is_fixed", nullable = false)
     private boolean fixed;
 
-    @Column(name = "minutes_to_learn", nullable = false)
+    @Column(nullable = false)
     private short minutesToLearn = 10;
 }

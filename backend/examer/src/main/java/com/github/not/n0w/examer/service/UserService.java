@@ -15,6 +15,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -46,7 +47,7 @@ public class UserService implements UserDetailsService {
 
     @Transactional(noRollbackFor = ResponseStatusException.class)
     public UserDto verifyEmail(Long userId, String code) {
-        var user = userRepository.lockById(userId).orElseThrow();
+        var user = userRepository.findById(userId).orElseThrow();
         if (!user.isEmailVerified()) {
             verification.consume(user.getEmail(), userId, code);
             user.setEmailVerified(true);
@@ -54,9 +55,9 @@ public class UserService implements UserDetailsService {
         return userMapper.toDto(user);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.REPEATABLE_READ)
     public UserDto updateReminders(Long userId, boolean enabled) {
-        User user = userRepository.lockById(userId).orElseThrow();
+        User user = userRepository.findById(userId).orElseThrow();
         if (enabled && !user.isEmailVerified()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Verify email before enabling reminders");
         }
@@ -71,7 +72,7 @@ public class UserService implements UserDetailsService {
         }
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public UserDto updateTimezone(Long userId, String timezone) {
         validateTimezone(timezone);
         User user = userRepository.findById(userId).orElseThrow();

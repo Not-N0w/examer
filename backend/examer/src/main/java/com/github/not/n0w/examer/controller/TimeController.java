@@ -28,6 +28,8 @@ import java.util.Set;
 @RequiredArgsConstructor
 @SecurityRequirements
 public class TimeController {
+    private static final ZoneId MOSCOW = ZoneId.of("Europe/Moscow");
+
     private final StudyTimeService time;
     private final StudyReminders reminders;
 
@@ -42,17 +44,10 @@ public class TimeController {
     @PostMapping("/advance")
     public Result advance(@Valid @RequestBody Advance request) {
         checkSecret(request.secret());
-        var target = request.newTime().atZone(ZoneId.of("Europe/Moscow")).toInstant();
+        var target = request.newTime().atZone(MOSCOW).toInstant();
         var pending = time.advance(request.exam(), request.users(), target);
-        int sent = 0;
-        int failed = 0;
-        for (var reminder : pending) {
-            switch (reminders.send(reminder)) {
-                case SENT -> sent++;
-                case FAILED -> failed++;
-            }
-        }
-        return new Result(request.users().size(), sent, failed);
+        var delivery = reminders.deliver(pending);
+        return new Result(request.users().size(), delivery.sent(), delivery.failed());
     }
 
     @PostMapping("/reset")

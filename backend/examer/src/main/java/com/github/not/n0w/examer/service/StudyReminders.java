@@ -1,13 +1,15 @@
 package com.github.not.n0w.examer.service;
 
-import com.github.not.n0w.examer.repository.NotificationRepository;
 import com.github.not.n0w.examer.repository.NotificationRepository.Reminder;
+import com.github.not.n0w.examer.repository.NotificationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
 
 @Slf4j
 @Component
@@ -24,21 +26,28 @@ public class StudyReminders {
     @Scheduled(cron = "0 */5 * * * *", zone = "UTC")
     public void sendReminders() {
         if (!mail.isConfigured()) return;
-        notifications.findPendingReminders().forEach(this::send);
+        deliver(notifications.findPendingReminders());
     }
 
-    public enum Result { SENT, SKIPPED, FAILED }
+    public record Delivery(int sent, int failed) {}
 
-    public Result send(Reminder reminder) {
-        try {
-            return transactions.execute(status -> {
-                if (!notifications.claimReminder(reminder, MESSAGE)) return Result.SKIPPED;
-                mail.send(reminder.email(), "Examer — пора начать занятие", MESSAGE);
-                return Result.SENT;
-            });
-        } catch (ResponseStatusException e) {
-            log.warn("Could not send study reminder for user {}", reminder.userId());
-            return Result.FAILED;
+    public Delivery deliver(List<Reminder> pending) {
+        int sent = 0;
+        int failed = 0;
+        for (var reminder : pending) {
+            try {
+                if (transactions.execute(status -> send(reminder))) sent++;
+            } catch (ResponseStatusException e) {
+                log.warn("Could not send study reminder for user {}", reminder.userId());
+                failed++;
+            }
         }
+        return new Delivery(sent, failed);
+    }
+
+    private boolean send(Reminder reminder) {
+        if (!notifications.claimReminder(reminder, MESSAGE)) return false;
+        mail.send(reminder.email(), "Examer — пора начать занятие", MESSAGE);
+        return true;
     }
 }

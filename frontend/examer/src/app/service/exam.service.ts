@@ -98,14 +98,12 @@ export class ExamService {
   }
 
   priorities(exams: Exam[]) {
-    return this.http.patch<void>(
-      this.url + '/priority',
-      exams.map(({ id }, index) => ({ examId: id, priority: index + 1 })),
-    );
+    const priorities = exams.map(({ id, priority }) => ({ examId: id, priority }));
+    return this.http.patch<Exam[]>(this.url + '/priority', priorities);
   }
 
   resetPriorities() {
-    return this.http.delete<void>(this.url + '/priority');
+    return this.http.delete<Exam[]>(this.url + '/priority');
   }
 
   nextStage(id: number) {

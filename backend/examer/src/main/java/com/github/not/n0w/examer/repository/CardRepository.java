@@ -1,8 +1,6 @@
 package com.github.not.n0w.examer.repository;
 
 import com.github.not.n0w.examer.model.entity.Card;
-import jakarta.persistence.LockModeType;
-import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
 
@@ -23,9 +21,6 @@ public interface CardRepository extends CrudRepository<Card, Long> {
     List<Card> findCards(Long examId, String search);
 
     Optional<Card> findByIdAndExam_Id(Long id, Long examId);
-
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<Card> findForUpdateByIdAndExam_Id(Long id, Long examId);
 
     @Query("select count(c) from Card c where c.exam.id = :examId and length(trim(c.answer)) > 0")
     long countFilledCards(Long examId);

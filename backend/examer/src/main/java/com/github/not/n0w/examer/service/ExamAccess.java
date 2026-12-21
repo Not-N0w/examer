@@ -39,26 +39,25 @@ class ExamAccess {
                 .orElseThrow(() -> new AccessDeniedException("Active exam membership required"));
     }
 
-    ExamMember lockMember(Long examId) {
-        var id = new ExamMemberId(currentUserId(), examId);
-        return examMemberRepository.findActiveMemberForUpdate(id)
-                .orElseThrow(() -> new AccessDeniedException("Active exam membership required"));
-    }
-
-    ExamMember lockStudent(Long examId) {
-        var member = lockMember(examId);
+    ExamMember requireStudent(Long examId) {
+        var member = requireMember(examId);
         requireStudyStage(member);
         return member;
     }
 
+    boolean hasExamToday(ExamMember member) {
+        var user = member.getUser();
+        return examMemberRepository.existsByUserIdAndBlockedFalseAndExamExamDate(user.getId(), user.today());
+    }
+
     void requireStudyStage(ExamMember member) {
-        if (member.effectiveStage() != Exam.Stage.STUDYING || examMemberRepository.hasExamToday(currentUserId())) {
+        if (member.effectiveStage() != Exam.Stage.STUDYING || hasExamToday(member)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Exam is not available for study");
         }
     }
 
-    ExamMember lockOwner(Long examId) {
-        ExamMember member = lockMember(examId);
+    ExamMember requireOwner(Long examId) {
+        ExamMember member = requireMember(examId);
         if (!member.isOwner()) {
             throw new AccessDeniedException("Only the owner can manage the exam");
         }
@@ -80,12 +79,12 @@ class ExamAccess {
     }
 
     Card requireCard(Long examId, Long cardId) {
-        return cardRepository.findForUpdateByIdAndExam_Id(cardId, examId)
+        return cardRepository.findByIdAndExam_Id(cardId, examId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Card not found in exam"));
     }
 
     Note requireLocalNote(Long noteId, Card card, ExamMember member) {
-        Note note = noteRepository.findByIdAndCard_IdAndUser_Id(noteId, card.getId(), member.getId().userId())
+        Note note = noteRepository.findByIdAndCardIdAndUserId(noteId, card.getId(), member.getId().userId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Note not found"));
         if (note.getStatus() != Note.Status.LOCAL) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Note is not local");

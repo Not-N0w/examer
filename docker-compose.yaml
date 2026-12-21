@@ -26,32 +26,6 @@ services:
     volumes:
       - minio_data:/data
 
-  minio-init:
-    image: quay.io/minio/mc
-    depends_on:
-      - minio
-    env_file:
-      - ./env/minio.env
-      - ./env/avatars.env
-    volumes:
-      - ./env/avatars-policy.json:/avatars-policy.json:ro
-    entrypoint: ["/bin/sh", "-ec"]
-    command:
-      - |
-        attempt=0
-        until mc alias set storage http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}"; do
-          attempt=$$((attempt + 1))
-          [ "$$attempt" -lt 30 ] || exit 1
-          sleep 2
-        done
-        mc mb --ignore-existing storage/avatars
-        mc admin policy create storage avatar-policy /avatars-policy.json
-        mc admin user add storage "$${MINIO_ACCESS_KEY}" "$${MINIO_SECRET_KEY}"
-        case "$$(mc admin user info storage "$${MINIO_ACCESS_KEY}")" in
-          *avatar-policy*) ;;
-          *) mc admin policy attach storage avatar-policy --user "$${MINIO_ACCESS_KEY}" ;;
-        esac
-
   backend:
     build: ./backend/examer
     container_name: examer-backend
@@ -64,20 +38,19 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      minio-init:
-        condition: service_completed_successfully
+      minio:
+        condition: service_started
     ports:
       - "8080:8080"
 
   caddy:
-    image: caddy:2-alpine
+    build: ./frontend/examer
     restart: unless-stopped
     ports:
       - "80:80"
       - "443:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./frontend/examer/dist/examer/browser:/srv:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:

@@ -4,12 +4,11 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.ToString;
+import lombok.Getter;
+import lombok.Setter;
 
-@Data
-@EqualsAndHashCode(callSuper = true)
+@Getter
+@Setter
 public class RegisterRequest extends AuthRequest {
     @NotBlank(message = "Email is required")
     @Email(message = "Invalid email")
@@ -20,7 +19,6 @@ public class RegisterRequest extends AuthRequest {
 
     @NotBlank
     @Pattern(regexp = "[0-9]{6}")
-    @ToString.Exclude
     private String code;
 
     @NotBlank

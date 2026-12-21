@@ -9,6 +9,8 @@ import lombok.Setter;
 import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 
 @Getter
 @Setter
@@ -22,29 +24,32 @@ public class User extends CreatedEntity {
     @Column(nullable = false, unique = true)
     private String email;
 
-    @Column(name = "email_verified", nullable = false)
+    @Column(nullable = false)
     private boolean emailVerified;
 
-    @Column(name = "reminders_enabled", nullable = false)
+    @Column(nullable = false)
     private boolean remindersEnabled;
 
     @JsonIgnore
-    @Column(name = "password_hash", nullable = false)
+    @Column(nullable = false)
     private String passwordHash;
 
     @Column(nullable = false, length = 64)
     private String timezone = "Europe/Moscow";
 
-    @Column(name = "time_offset_ms", nullable = false)
+    @Column(nullable = false)
     private long timeOffsetMs;
+
+    @Column(nullable = false)
+    private boolean manualPriorities;
+
+    private String avatarObjectKey;
 
     public Instant now() {
         return Instant.now().plusMillis(timeOffsetMs);
     }
 
-    @Column(name = "manual_priorities", nullable = false)
-    private boolean manualPriorities;
-
-    @Column(name = "avatar_object_key")
-    private String avatarObjectKey;
+    public LocalDate today() {
+        return now().atZone(ZoneId.of(timezone)).toLocalDate();
+    }
 }

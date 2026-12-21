@@ -13,20 +13,20 @@ import java.util.List;
 @RequestMapping("/api/calendar")
 @RequiredArgsConstructor
 public class StudyDayController {
-    private final StudyDayService studyDayService;
+    private final StudyDayService calendar;
 
     @GetMapping
     public List<StudyDayDto> getCalendar(@RequestParam(required = false) YearMonth month) {
-        return studyDayService.getCalendar(month);
+        return calendar.getCalendar(month);
     }
 
     @PutMapping("/{day}/day-off")
     public List<StudyDayDto> setDayOff(@PathVariable LocalDate day) {
-        return studyDayService.setDayOff(day, true);
+        return calendar.setDayOff(day, true);
     }
 
     @DeleteMapping("/{day}/day-off")
     public List<StudyDayDto> removeDayOff(@PathVariable LocalDate day) {
-        return studyDayService.setDayOff(day, false);
+        return calendar.setDayOff(day, false);
     }
 }

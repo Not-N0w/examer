@@ -1,7 +1,7 @@
 package com.github.not.n0w.examer.service;
 
 import com.github.not.n0w.examer.mapper.CardMapper;
-import com.github.not.n0w.examer.model.dto.CardAnswerDto;
+import com.github.not.n0w.examer.model.dto.CardAnswerDto.Grade;
 import com.github.not.n0w.examer.model.dto.StudySessionDto;
 import com.github.not.n0w.examer.model.entity.ExamMember;
 import com.github.not.n0w.examer.model.entity.PlanItem;
@@ -13,6 +13,7 @@ import com.github.not.n0w.examer.repository.StudySessionStepRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -21,7 +22,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
-@Transactional
+@Transactional(isolation = Isolation.SERIALIZABLE)
 @RequiredArgsConstructor
 public class StudySessionService {
     private final ExamAccess examAccess;
@@ -33,18 +34,14 @@ public class StudySessionService {
     private final CardMapper cardMapper;
 
     public StudySessionDto startSession(Long examId) {
-        Long userId = examAccess.currentUserId();
-        LocalDate today = studyDayService.generatePlan(userId);
-        PlanItem item = lockPlan(examAccess.lockStudent(examId), today);
-        generateSession(item);
+        var member = examAccess.requireStudent(examId);
+        LocalDate today = studyDayService.generatePlan(member.getId().userId()).today();
+        PlanItem item = requirePlan(member, today);
+        if (!item.started()) generateSession(item);
         return nextStep(item);
     }
 
     private void generateSession(PlanItem item) {
-        if (item.getSessionStep() != null) {
-            return;
-        }
-
         int cards = stepRepository.generateSteps(item.getId(), item.getReviewCards(), item.getNewCards()) / 2;
         if (cards == 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "No cards to study today");
@@ -65,15 +62,14 @@ public class StudySessionService {
         var member = examAccess.requireMember(examId);
         Long userId = member.getId().userId();
         LocalDate today = studyDayRepository.getToday(userId);
-        PlanItem item = planItemRepository.findSession(userId, examId, today)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No session for today"));
+        PlanItem item = findPlan(member, today);
         examAccess.requireStudyStage(member);
         return toDto(item, item.isDone() ? null : currentStep(item));
     }
 
-    public StudySessionDto advance(Long examId, Long stepId, CardAnswerDto answer) {
-        var member = examAccess.lockStudent(examId);
-        PlanItem item = lockPlan(member, studyDayRepository.getToday(member.getId().userId()));
+    public StudySessionDto advance(Long examId, Long stepId, Grade answer) {
+        var member = examAccess.requireStudent(examId);
+        PlanItem item = requirePlan(member, studyDayRepository.getToday(member.getId().userId()));
         StudySessionStep step = currentStep(item);
         if (!step.getId().equals(stepId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Unexpected session step");
@@ -102,10 +98,14 @@ public class StudySessionService {
                         : List.of(), item.isDone());
     }
 
-    private PlanItem lockPlan(ExamMember member, LocalDate today) {
+    private PlanItem findPlan(ExamMember member, LocalDate today) {
         var id = member.getId();
-        PlanItem item = planItemRepository.findForSession(id.userId(), id.examId(), today)
+        return planItemRepository.findByStudyDay_User_IdAndExam_IdAndStudyDay_Day(id.userId(), id.examId(), today)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No study plan for today"));
+    }
+
+    private PlanItem requirePlan(ExamMember member, LocalDate today) {
+        PlanItem item = findPlan(member, today);
         if (item.isDone()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Session already completed");
         }
@@ -129,15 +129,16 @@ public class StudySessionService {
 
     private StudySessionDto nextStep(PlanItem item) {
         StudySessionStep next = findStep(item).orElse(null);
-        if (next == null) {
-            item.setDone(true);
-            StudyDay day = item.getStudyDay();
-            if (!planItemRepository.existsByStudyDay_IdAndDoneFalse(day.getId())) {
-                day.setStatus(StudyDay.Status.DONE);
-            }
-        } else {
+        if (next != null) {
             item.setSessionStep(next.getStepNumber());
+            return toDto(item, next);
         }
-        return toDto(item, next);
+
+        item.setDone(true);
+        var day = item.getStudyDay();
+        if (!planItemRepository.existsByStudyDay_IdAndDoneFalse(day.getId())) {
+            day.setStatus(StudyDay.Status.DONE);
+        }
+        return toDto(item, null);
     }
 }

@@ -1,15 +1,12 @@
 package com.github.not.n0w.examer.model.dto;
 
 import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.ToString;
+import lombok.Getter;
 
-@Data
+@Getter
 @AllArgsConstructor
 public class AuthResponse {
-    @ToString.Exclude
-    private String accessToken;
+    private final String accessToken;
 
-    @ToString.Exclude
-    private String refreshToken;
+    private final String refreshToken;
 }

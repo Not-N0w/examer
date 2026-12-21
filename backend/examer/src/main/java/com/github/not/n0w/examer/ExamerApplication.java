@@ -11,5 +11,4 @@ public class ExamerApplication {
     public static void main(String[] args) {
         SpringApplication.run(ExamerApplication.class, args);
     }
-
 }

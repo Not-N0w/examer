@@ -1,5 +1,6 @@
 package com.github.not.n0w.examer.mapper;
 
+import com.github.not.n0w.examer.model.dto.CardDto.CardInput;
 import com.github.not.n0w.examer.model.dto.CardDto;
 import com.github.not.n0w.examer.model.entity.Card;
 import com.github.not.n0w.examer.model.entity.ExamMember;
@@ -9,6 +10,7 @@ import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.Named;
 import org.mapstruct.NullValuePropertyMappingStrategy;
+import org.mapstruct.ReportingPolicy;
 import org.springframework.util.StringUtils;
 
 import java.util.List;
@@ -20,19 +22,15 @@ public interface CardMapper {
     CardDto toDto(Card card);
     List<CardDto> toDtos(List<Card> cards);
 
-    @BeanMapping(ignoreByDefault = true)
-    @Mapping(target = "exam", source = "member.exam")
     @Mapping(target = "author", source = "member.user")
-    @Mapping(target = "question", source = "dto.question")
-    @Mapping(target = "answer", source = "dto.answer", qualifiedByName = "normalizeAnswer")
-    @Mapping(target = "minutesToLearn", source = "dto.minutesToLearn")
-    Card toEntity(CardDto dto, ExamMember member);
+    @Mapping(target = "fixed", ignore = true)
+    @Mapping(target = "answer", qualifiedByName = "normalizeAnswer")
+    Card toEntity(CardInput dto, ExamMember member);
 
-    @BeanMapping(ignoreByDefault = true, nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
-    @Mapping(target = "question", source = "question")
-    @Mapping(target = "answer", source = "answer", qualifiedByName = "normalizeAnswer")
-    @Mapping(target = "minutesToLearn", source = "minutesToLearn")
-    void updateEntity(CardDto dto, @MappingTarget Card card);
+    @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE,
+                 unmappedTargetPolicy = ReportingPolicy.IGNORE)
+    @Mapping(target = "answer", qualifiedByName = "normalizeAnswer")
+    void updateEntity(CardInput dto, @MappingTarget Card card);
 
     @Named("normalizeAnswer")
     default String normalizeAnswer(String answer) {

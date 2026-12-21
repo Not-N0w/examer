@@ -2,6 +2,7 @@ package com.github.not.n0w.examer.service;
 
 import com.github.not.n0w.examer.mapper.ExamMapper;
 import com.github.not.n0w.examer.model.dto.ExamDto;
+import com.github.not.n0w.examer.model.dto.ExamDto.ExamInput;
 import com.github.not.n0w.examer.model.dto.ExamPreviewDto;
 import com.github.not.n0w.examer.model.dto.ExamPriorityDto;
 import com.github.not.n0w.examer.model.dto.ExamStatsDto;
@@ -15,8 +16,8 @@ import com.github.not.n0w.examer.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -26,7 +27,7 @@ import java.util.List;
 import java.util.Map;
 
 @Service
-@Transactional
+@Transactional(isolation = Isolation.SERIALIZABLE)
 @RequiredArgsConstructor
 public class ExamService {
     private final ExamRepository examRepository;
@@ -38,17 +39,18 @@ public class ExamService {
     private final StudyDayService studyDayService;
 
     public List<ExamDto> getExams() {
-        Long userId = examAccess.currentUserId();
-        var exams = examMapper.toDtos(studyDayService.plannedExams(userId));
-        boolean examToday = examMemberRepository.hasExamToday(userId);
-        exams.forEach(exam -> exam.setExamToday(examToday));
-        return exams;
+        return examList(studyDayService.generatePlan(examAccess.currentUserId()));
+    }
+
+    private List<ExamDto> examList(StudyPlan plan) {
+        boolean examToday = plan.exams().stream().anyMatch(m -> m.getExam().getExamDate().equals(plan.today()));
+        return plan.exams().stream().map(m -> examMapper.toDto(m, examToday)).toList();
     }
 
     public List<ExamStatsDto> getExamStats(Long examId) {
         Long userId = examAccess.currentUserId();
         var finished = new HashSet<Long>();
-        for (var member : studyDayService.plannedExams(userId)) {
+        for (var member : studyDayService.generatePlan(userId).exams()) {
             if (member.effectiveStage() == Exam.Stage.FINISHED) finished.add(member.getId().examId());
         }
         return examMemberRepository.getExamStats(userId, examId).stream()
@@ -64,9 +66,7 @@ public class ExamService {
     }
 
     private ExamDto details(ExamMember member) {
-        var dto = examMapper.toDto(member);
-        dto.setExamToday(examMemberRepository.hasExamToday(member.getId().userId()));
-        return dto;
+        return examMapper.toDto(member, examAccess.hasExamToday(member));
     }
 
     @Transactional(readOnly = true)
@@ -77,16 +77,12 @@ public class ExamService {
     public ExamDto joinExam(String inviteCode) {
         Long userId = examAccess.currentUserId();
         requireInvite(inviteCode, userId, true);
-        Long examId = examMemberRepository.joinExam(userId, inviteCode);
-        studyDayService.generatePlan(userId);
-        return details(examAccess.requireMember(examId));
+        return getExam(examMemberRepository.joinExam(userId, inviteCode));
     }
 
     private Exam requireInvite(String inviteCode, Long userId, boolean joining) {
-        var invite = joining
-                ? examRepository.findForUpdateByInviteCode(inviteCode)
-                : examRepository.findByInviteCode(inviteCode);
-        Exam exam = invite.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Invalid invite code"));
+        Exam exam = examRepository.findByInviteCode(inviteCode)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Invalid invite code"));
         examMemberRepository.findById(new ExamMemberId(userId, exam.getId())).ifPresent(member -> {
             if (member.isBlocked()) {
                 throw new AccessDeniedException("Member is blocked");
@@ -98,49 +94,43 @@ public class ExamService {
         return exam;
     }
 
-    public ExamDto createExam(ExamDto dto) {
-        var owner = userRepository.findById(examAccess.currentUserId())
-                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
-
-        Exam exam = examRepository.save(examMapper.toEntity(dto, owner));
-
-        ExamMember member = new ExamMember();
-        member.setExam(exam);
-        member.setUser(owner);
-        member.setRole(ExamMember.Role.OWNER);
-        member.setPriority(owner.isManualPriorities() ? examMemberRepository.getNextPriority(owner.getId()) : 0);
-        member = examMemberRepository.save(member);
+    public ExamDto createExam(ExamInput dto) {
+        var owner = userRepository.findById(examAccess.currentUserId()).orElseThrow();
+        var exam = examRepository.save(examMapper.toEntity(dto, owner));
+        examMemberRepository.joinExam(owner.getId(), exam.getInviteCode());
+        var membership = examAccess.requireMember(exam.getId());
+        membership.setRole(ExamMember.Role.OWNER);
         studyDayService.generatePlan(owner.getId());
-        return details(member);
+        return details(membership);
     }
 
-    public ExamDto updateExam(Long examId, ExamDto dto) {
-        ExamMember owner = examAccess.lockOwner(examId);
+    public ExamDto updateExam(Long examId, ExamInput dto) {
+        ExamMember owner = examAccess.requireOwner(examId);
         Exam exam = owner.getExam();
         examAccess.requireOpenExam(owner);
-        exam.setTitle(dto.getTitle().strip());
-        if (!exam.getExamDate().equals(dto.getExamDate())) {
-            exam.setExamDate(dto.getExamDate());
+        exam.setTitle(dto.title());
+        if (!exam.getExamDate().equals(dto.examDate())) {
+            exam.setExamDate(dto.examDate());
             studyDayService.refreshExamPlans(examId);
         }
         return details(owner);
     }
 
     public void deleteExam(Long examId) {
-        examAccess.lockOwner(examId);
+        examAccess.requireOwner(examId);
         List<Long> users = examMemberRepository.findActiveUserIds(examId);
-        examRepository.deleteWithMembers(examId);
+        examRepository.deleteById(examId);
         users.forEach(studyDayService::generatePlan);
     }
 
-    public void resetPriorities() {
-        Long userId = examAccess.currentUserId();
-        userRepository.findById(userId).orElseThrow().setManualPriorities(false);
-        studyDayService.generatePlan(userId);
+    public List<ExamDto> resetPriorities() {
+        return updatePriorities(List.of());
     }
 
-    public void updatePriorities(List<ExamPriorityDto> priorities) {
+    public List<ExamDto> updatePriorities(List<ExamPriorityDto> priorities) {
         Long userId = examAccess.currentUserId();
+        var user = userRepository.findById(userId).orElseThrow();
+        var memberships = examMemberRepository.findByUserIdAndBlockedFalseOrderByExamId(userId);
         Map<Long, Integer> requested = new HashMap<>();
         for (ExamPriorityDto dto : priorities) {
             if (requested.put(dto.examId(), dto.priority()) != null) {
@@ -148,7 +138,7 @@ public class ExamService {
             }
         }
 
-        for (ExamMember member : examMemberRepository.findActiveByUserForUpdate(userId)) {
+        for (ExamMember member : memberships) {
             Integer priority = requested.remove(member.getId().examId());
             if (priority != null) {
                 member.setPriority(priority);
@@ -157,12 +147,14 @@ public class ExamService {
         if (!requested.isEmpty()) {
             throw new AccessDeniedException("Active exam membership required");
         }
-        userRepository.findById(userId).orElseThrow().setManualPriorities(true);
-        studyDayService.generatePlan(userId);
+        user.setManualPriorities(!priorities.isEmpty());
+        var plan = studyDayService.planAt(user, memberships, user.now());
+        userRepository.flush();
+        return examList(plan);
     }
 
     public ExamDto nextStage(Long examId) {
-        ExamMember member = examAccess.lockOwner(examId);
+        ExamMember member = examAccess.requireOwner(examId);
         Exam exam = member.getExam();
 
         switch (member.effectiveStage()) {

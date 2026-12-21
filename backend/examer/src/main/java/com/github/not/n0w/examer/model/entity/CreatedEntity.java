@@ -11,6 +11,6 @@ import java.time.Instant;
 @MappedSuperclass
 public abstract class CreatedEntity extends BaseEntity {
     @Generated
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(nullable = false, updatable = false)
     private Instant createdAt;
 }

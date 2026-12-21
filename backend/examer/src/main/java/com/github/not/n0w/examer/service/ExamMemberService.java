@@ -12,13 +12,14 @@ import com.github.not.n0w.examer.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
 @Service
-@Transactional
+@Transactional(isolation = Isolation.SERIALIZABLE)
 @RequiredArgsConstructor
 public class ExamMemberService {
     private final UserRepository userRepository;
@@ -33,8 +34,9 @@ public class ExamMemberService {
 
     @Transactional(readOnly = true)
     public List<ExamMemberDto> getMembers(Long examId) {
-        Long viewerId = examAccess.requireMember(examId).getId().userId();
-        return examMemberMapper.toDtos(examMemberRepository.findVisibleMembers(examId, viewerId));
+        boolean owner = examAccess.requireMember(examId).isOwner();
+        var members = examMemberRepository.findByExamIdOrderByJoinedAtAscUserIdAsc(examId);
+        return examMemberMapper.toDtos(members.stream().filter(m -> owner || !m.isBlocked()).toList());
     }
 
     public void setModerator(Long examId, Long userId, boolean moderator) {
@@ -60,7 +62,7 @@ public class ExamMemberService {
     }
 
     public void leaveExam(Long examId) {
-        ExamMember member = examAccess.lockMember(examId);
+        ExamMember member = examAccess.requireMember(examId);
         Long userId = member.getId().userId();
         planItemRepository.deleteUpcomingForMember(examId, userId);
         removeMember(member);
@@ -69,36 +71,37 @@ public class ExamMemberService {
 
     public void deleteAccount() {
         Long userId = examAccess.currentUserId();
-        examMemberRepository.findActiveByUserForUpdate(userId).forEach(this::removeMember);
+        examMemberRepository.findByUserIdAndBlockedFalseOrderByExamId(userId).forEach(this::removeMember);
         examRepository.flush();
         avatars.remove();
         userRepository.deleteById(userId);
     }
 
     private void removeMember(ExamMember member) {
-        if (member.isOwner()) {
-            var exam = member.getExam();
-            var successor = examMemberRepository.findSuccessor(exam.getId(), member.getId().userId());
-            if (successor.isEmpty()) {
-                examRepository.deleteWithMembers(exam.getId());
-                return;
-            }
-            exam.setOwner(successor.get().getUser());
-            examRepository.flush();
-            successor.get().setRole(ExamMember.Role.OWNER);
-            examMemberRepository.findActiveUserIds(exam.getId()).stream()
-                    .filter(id -> !id.equals(member.getId().userId()))
-                    .forEach(studyDayService::generatePlan);
+        if (!member.isOwner()) {
+            examMemberRepository.delete(member);
+            return;
         }
+
+        var exam = member.getExam();
+        var successor = examMemberRepository.findSuccessor(exam.getId(), member.getId().userId()).orElse(null);
+        if (successor == null) {
+            examRepository.delete(exam);
+            return;
+        }
+        exam.setOwner(successor.getUser());
+        examRepository.flush();
+        successor.setRole(ExamMember.Role.OWNER);
         examMemberRepository.delete(member);
+        studyDayService.refreshExamPlans(exam.getId());
     }
 
     private ExamMember requireManagedMember(Long examId, Long userId) {
-        ExamMember owner = examAccess.lockOwner(examId);
+        ExamMember owner = examAccess.requireOwner(examId);
         if (owner.getId().userId().equals(userId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Cannot change the owner");
         }
-        return examMemberRepository.findMemberForUpdate(new ExamMemberId(userId, examId))
+        return examMemberRepository.findById(new ExamMemberId(userId, examId))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Member not found"));
     }
 }
