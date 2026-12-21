@@ -1,6 +1,6 @@
 package com.github.not.n0w.examer.exception;
 
-import com.github.not.n0w.examer.controller.AuthController;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -11,8 +11,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.Map;
 
-@RestControllerAdvice(assignableTypes = AuthController.class)
-public class AuthExceptionHandler {
+@RestControllerAdvice
+public class ApiExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, String>> handleValidation(MethodArgumentNotValidException e) {
         String message = e.getBindingResult().getAllErrors().getFirst().getDefaultMessage();
@@ -24,9 +24,9 @@ public class AuthExceptionHandler {
         return error(HttpStatus.UNAUTHORIZED, "Invalid credentials or token");
     }
 
-    @ExceptionHandler(DataIntegrityViolationException.class)
+    @ExceptionHandler({ConcurrencyFailureException.class, DataIntegrityViolationException.class})
     public ResponseEntity<Map<String, String>> handleConflict() {
-        return error(HttpStatus.CONFLICT, "Login or email is already in use");
+        return error(HttpStatus.CONFLICT, "Data conflict. Refresh and retry");
     }
 
     private ResponseEntity<Map<String, String>> error(HttpStatus status, String message) {

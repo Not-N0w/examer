@@ -18,6 +18,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -27,7 +28,7 @@ import java.util.List;
 import java.util.Map;
 
 @Service
-@Transactional
+@Transactional(isolation = Isolation.SERIALIZABLE)
 @RequiredArgsConstructor
 public class ExamService {
     private final ExamRepository examRepository;
@@ -81,10 +82,8 @@ public class ExamService {
     }
 
     private Exam requireInvite(String inviteCode, Long userId, boolean joining) {
-        var invite = joining
-                ? examRepository.findForUpdateByInviteCode(inviteCode)
-                : examRepository.findByInviteCode(inviteCode);
-        Exam exam = invite.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Invalid invite code"));
+        Exam exam = examRepository.findByInviteCode(inviteCode)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Invalid invite code"));
         examMemberRepository.findById(new ExamMemberId(userId, exam.getId())).ifPresent(member -> {
             if (member.isBlocked()) {
                 throw new AccessDeniedException("Member is blocked");
@@ -106,14 +105,18 @@ public class ExamService {
         member.setExam(exam);
         member.setUser(owner);
         member.setRole(ExamMember.Role.OWNER);
-        member.setPriority(owner.isManualPriorities() ? examMemberRepository.getNextPriority(owner.getId()) : 0);
+        int priority = owner.isManualPriorities()
+                ? examMemberRepository.findFirstByUserIdOrderByPriorityDesc(owner.getId())
+                        .map(ExamMember::getPriority).orElse(0) + 1
+                : 0;
+        member.setPriority(priority);
         member = examMemberRepository.save(member);
         studyDayService.generatePlan(owner.getId());
         return details(member);
     }
 
     public ExamDto updateExam(Long examId, ExamInput dto) {
-        ExamMember owner = examAccess.lockOwner(examId);
+        ExamMember owner = examAccess.requireOwner(examId);
         Exam exam = owner.getExam();
         examAccess.requireOpenExam(owner);
         exam.setTitle(dto.title());
@@ -125,9 +128,9 @@ public class ExamService {
     }
 
     public void deleteExam(Long examId) {
-        examAccess.lockOwner(examId);
+        examAccess.requireOwner(examId);
         List<Long> users = examMemberRepository.findActiveUserIds(examId);
-        examRepository.deleteWithMembers(examId);
+        examRepository.deleteById(examId);
         users.forEach(studyDayService::generatePlan);
     }
 
@@ -146,7 +149,7 @@ public class ExamService {
             }
         }
 
-        for (ExamMember member : examMemberRepository.findActiveByUserForUpdate(userId)) {
+        for (ExamMember member : examMemberRepository.findByUserIdAndBlockedFalseOrderByExamId(userId)) {
             Integer priority = requested.remove(member.getId().examId());
             if (priority != null) {
                 member.setPriority(priority);
@@ -160,7 +163,7 @@ public class ExamService {
     }
 
     public ExamDto nextStage(Long examId) {
-        ExamMember member = examAccess.lockOwner(examId);
+        ExamMember member = examAccess.requireOwner(examId);
         Exam exam = member.getExam();
 
         switch (member.effectiveStage()) {

@@ -6,6 +6,7 @@ import com.github.not.n0w.examer.repository.ExamRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
@@ -16,7 +17,7 @@ public class StudyScheduler {
     private final StudyDayService studyDays;
 
     @Scheduled(cron = "0 * * * * *")
-    @Transactional
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public void finishExams() {
         for (Exam exam : exams.findExpired()) {
             exam.setStage(Exam.Stage.FINISHED);

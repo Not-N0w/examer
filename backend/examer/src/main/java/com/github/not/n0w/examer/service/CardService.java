@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
@@ -22,7 +23,7 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
-@Transactional
+@Transactional(isolation = Isolation.SERIALIZABLE)
 @RequiredArgsConstructor
 public class CardService {
     private final CardRepository cardRepository;
@@ -125,7 +126,7 @@ public class CardService {
     }
 
     private ExamMember requireCardAccess(Long examId) {
-        ExamMember member = examAccess.lockMember(examId);
+        ExamMember member = examAccess.requireMember(examId);
         examAccess.requireOpenExam(member);
         if (member.getExam().getStage() == Exam.Stage.STUDYING && !member.canModerate()) {
             throw new AccessDeniedException("Only the owner or a moderator can change cards during studying");

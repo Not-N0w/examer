@@ -2,6 +2,7 @@ package com.github.not.n0w.examer.repository;
 
 import com.github.not.n0w.examer.model.entity.PlanItem;
 import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
 
@@ -20,18 +21,8 @@ public interface PlanItemRepository extends CrudRepository<PlanItem, Long> {
 
     List<PlanItem> findAllByStudyDay_Id(Long studyDayId);
 
-    @Query(value = """
-            select i.* from plan_item i join study_day d on d.id = i.study_day_id
-            where d.user_id = :userId and d.day = :day and i.exam_id = :examId
-            for update of d, i
-            """, nativeQuery = true)
-    Optional<PlanItem> findForSession(Long userId, Long examId, LocalDate day);
-
-    @Query("""
-            select i from PlanItem i join fetch i.studyDay d join fetch i.exam
-            where d.user.id = :userId and d.day = :day and i.exam.id = :examId
-            """)
-    Optional<PlanItem> findSession(Long userId, Long examId, LocalDate day);
+    @EntityGraph(attributePaths = {"studyDay", "exam"})
+    Optional<PlanItem> findByStudyDayUserIdAndExamIdAndStudyDayDay(Long userId, Long examId, LocalDate day);
 
     boolean existsByStudyDay_IdAndDoneFalse(Long studyDayId);
 

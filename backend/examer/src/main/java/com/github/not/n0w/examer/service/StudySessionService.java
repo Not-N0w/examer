@@ -13,6 +13,7 @@ import com.github.not.n0w.examer.repository.StudySessionStepRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -21,7 +22,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
-@Transactional
+@Transactional(isolation = Isolation.SERIALIZABLE)
 @RequiredArgsConstructor
 public class StudySessionService {
     private final ExamAccess examAccess;
@@ -35,7 +36,7 @@ public class StudySessionService {
     public StudySessionDto startSession(Long examId) {
         Long userId = examAccess.currentUserId();
         LocalDate today = studyDayService.generatePlan(userId);
-        PlanItem item = lockPlan(examAccess.lockStudent(examId), today);
+        PlanItem item = requirePlan(examAccess.requireStudent(examId), today);
         generateSession(item);
         return nextStep(item);
     }
@@ -65,15 +66,15 @@ public class StudySessionService {
         var member = examAccess.requireMember(examId);
         Long userId = member.getId().userId();
         LocalDate today = studyDayRepository.getToday(userId);
-        PlanItem item = planItemRepository.findSession(userId, examId, today)
+        PlanItem item = planItemRepository.findByStudyDayUserIdAndExamIdAndStudyDayDay(userId, examId, today)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No session for today"));
         examAccess.requireStudyStage(member);
         return toDto(item, item.isDone() ? null : currentStep(item));
     }
 
     public StudySessionDto advance(Long examId, Long stepId, Grade answer) {
-        var member = examAccess.lockStudent(examId);
-        PlanItem item = lockPlan(member, studyDayRepository.getToday(member.getId().userId()));
+        var member = examAccess.requireStudent(examId);
+        PlanItem item = requirePlan(member, studyDayRepository.getToday(member.getId().userId()));
         StudySessionStep step = currentStep(item);
         if (!step.getId().equals(stepId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Unexpected session step");
@@ -102,9 +103,9 @@ public class StudySessionService {
                         : List.of(), item.isDone());
     }
 
-    private PlanItem lockPlan(ExamMember member, LocalDate today) {
+    private PlanItem requirePlan(ExamMember member, LocalDate today) {
         var id = member.getId();
-        PlanItem item = planItemRepository.findForSession(id.userId(), id.examId(), today)
+        PlanItem item = planItemRepository.findByStudyDayUserIdAndExamIdAndStudyDayDay(id.userId(), id.examId(), today)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No study plan for today"));
         if (item.isDone()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Session already completed");

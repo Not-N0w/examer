@@ -36,7 +36,7 @@ public class StudyDayService {
     public List<StudyDayDto> getCalendar(YearMonth month) {
         Long userId = examAccess.currentUserId();
         LocalDate today = studyDayRepository.getToday(userId);
-        var members = examMemberRepository.findActiveByUserForUpdate(userId);
+        var members = examMemberRepository.findByUserIdAndBlockedFalseOrderByExamId(userId);
         return calendar(userId, today, month, members);
     }
 
@@ -72,7 +72,7 @@ public class StudyDayService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot change past days");
         }
 
-        var members = examMemberRepository.findActiveByUserForUpdate(userId);
+        var members = examMemberRepository.findByUserIdAndBlockedFalseOrderByExamId(userId);
         if (members.stream().anyMatch(m -> m.getExam().getExamDate().equals(date))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Exam day is reserved");
         }
@@ -102,7 +102,7 @@ public class StudyDayService {
 
     @Transactional
     public List<ExamMember> plannedExams(Long userId) {
-        var members = examMemberRepository.findActiveByUserForUpdate(userId);
+        var members = examMemberRepository.findByUserIdAndBlockedFalseOrderByExamId(userId);
         generatePlan(userId, members, studyDayRepository.getToday(userId));
         return members;
     }
@@ -110,7 +110,7 @@ public class StudyDayService {
     @Transactional
     public LocalDate generatePlan(Long userId) {
         LocalDate today = studyDayRepository.getToday(userId);
-        generatePlan(userId, examMemberRepository.findActiveByUserForUpdate(userId), today);
+        generatePlan(userId, examMemberRepository.findByUserIdAndBlockedFalseOrderByExamId(userId), today);
         return today;
     }
 

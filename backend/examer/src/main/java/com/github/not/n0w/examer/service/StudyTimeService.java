@@ -10,6 +10,7 @@ import com.github.not.n0w.examer.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -32,9 +33,9 @@ public class StudyTimeService {
     private final StudyDayRepository days;
     private final StudyDayService plans;
 
-    @Transactional
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public List<Reminder> advance(String title, Set<String> logins, Instant target) {
-        var selected = users.lockByLogins(logins);
+        var selected = users.findByLoginInOrderById(logins);
         Instant now = Instant.now();
         if (!target.isAfter(now) || target.isAfter(now.plus(Duration.ofHours(48)))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Time must be within the next 48 hours");
@@ -57,7 +58,7 @@ public class StudyTimeService {
         }
         var pending = new ArrayList<Reminder>();
         for (User user : selected) {
-            var active = members.findActiveByUserForUpdate(user.getId());
+            var active = members.findByUserIdAndBlockedFalseOrderByExamId(user.getId());
             if (active.stream().noneMatch(m -> m.getId().examId().equals(exams.getFirst()))) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Exam membership changed");
             }
@@ -99,9 +100,9 @@ public class StudyTimeService {
         }
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public int reset() {
-        var shifted = users.lockShifted();
+        var shifted = users.findByTimeOffsetMsNotOrderById(0);
         shifted.forEach(user -> user.setTimeOffsetMs(0));
         users.flush();
         for (var user : shifted) {

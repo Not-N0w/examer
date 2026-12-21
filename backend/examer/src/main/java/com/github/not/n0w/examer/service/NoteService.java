@@ -9,12 +9,13 @@ import com.github.not.n0w.examer.model.entity.Note;
 import com.github.not.n0w.examer.repository.NoteRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
-@Transactional
+@Transactional(isolation = Isolation.SERIALIZABLE)
 @RequiredArgsConstructor
 public class NoteService {
     private final NoteRepository noteRepository;
@@ -22,7 +23,7 @@ public class NoteService {
     private final ExamAccess examAccess;
 
     public NoteDto addNote(Long examId, Long cardId, NoteInput dto) {
-        ExamMember member = examAccess.lockMember(examId);
+        ExamMember member = examAccess.requireMember(examId);
         Card card = examAccess.requireCard(examId, cardId);
         Note note = noteMapper.toEntity(dto, card, member.getUser());
         return noteMapper.toDto(noteRepository.save(note));
@@ -31,11 +32,11 @@ public class NoteService {
     @Transactional(readOnly = true)
     public List<NoteDto> getNotes(Long examId, Long cardId) {
         Long userId = examAccess.requireCardReader(examId, cardId).getId().userId();
-        return noteMapper.toDtos(noteRepository.findNotes(cardId, userId));
+        return noteMapper.toDtos(noteRepository.findByCardIdAndUserIdOrderByCreatedAtDescIdDesc(cardId, userId));
     }
 
     public void deleteNote(Long examId, Long cardId, Long noteId) {
-        ExamMember member = examAccess.lockMember(examId);
+        ExamMember member = examAccess.requireMember(examId);
         Card card = examAccess.requireCard(examId, cardId);
         noteRepository.delete(examAccess.requireLocalNote(noteId, card, member));
     }
