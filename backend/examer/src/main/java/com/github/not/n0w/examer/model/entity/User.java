@@ -20,6 +20,12 @@ public class User extends CreatedEntity {
     @Column(nullable = false, unique = true)
     private String email;
 
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified;
+
+    @Column(name = "reminders_enabled", nullable = false)
+    private boolean remindersEnabled;
+
     @JsonIgnore
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;

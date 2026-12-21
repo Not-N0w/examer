@@ -31,17 +31,37 @@ public class UserService implements UserDetailsService {
     private final StudyDayService studyDays;
     private final StudyDayRepository studyDayRepository;
     private final PasswordEncoder passwordEncoder;
+    private final EmailVerificationService verification;
 
-    @Transactional
+    @Transactional(noRollbackFor = ResponseStatusException.class)
     public UserDto addUser(RegisterRequest request) {
         validateTimezone(request.getTimezone());
         request.setEmail(request.getEmail().toLowerCase(Locale.ROOT));
-        if (userRepository.existsByLoginOrEmailIgnoreCase(request.getLogin(), request.getEmail())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Login or email is already in use");
-        }
+        verification.consume(request.getEmail(), null, request.getCode());
         String passwordHash = passwordEncoder.encode(request.getPassword());
         User user = userMapper.toEntity(request, passwordHash);
+        user.setEmailVerified(true);
         return userMapper.toDto(userRepository.save(user));
+    }
+
+    @Transactional(noRollbackFor = ResponseStatusException.class)
+    public UserDto verifyEmail(Long userId, String code) {
+        var user = userRepository.lockById(userId).orElseThrow();
+        if (!user.isEmailVerified()) {
+            verification.consume(user.getEmail(), userId, code);
+            user.setEmailVerified(true);
+        }
+        return userMapper.toDto(user);
+    }
+
+    @Transactional
+    public UserDto updateReminders(Long userId, boolean enabled) {
+        User user = userRepository.lockById(userId).orElseThrow();
+        if (enabled && !user.isEmailVerified()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Verify email before enabling reminders");
+        }
+        user.setRemindersEnabled(enabled);
+        return userMapper.toDto(user);
     }
 
     private void validateTimezone(String timezone) {

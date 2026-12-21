@@ -2,12 +2,22 @@ CREATE TABLE users (
     id bigserial PRIMARY KEY,
     login varchar(50) NOT NULL UNIQUE,
     email varchar(255) NOT NULL UNIQUE,
+    email_verified boolean NOT NULL DEFAULT false,
+    reminders_enabled boolean NOT NULL DEFAULT false,
     password_hash varchar(255) NOT NULL,
     timezone varchar(64) NOT NULL DEFAULT 'Europe/Moscow',
     manual_priorities boolean NOT NULL DEFAULT false,
     avatar_object_key varchar(255),
     created_at timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT users_login_not_blank CHECK (length(btrim(login)) > 0)
+);
+
+CREATE TABLE email_verification (
+    email varchar(255) PRIMARY KEY,
+    user_id bigint REFERENCES users (id) ON DELETE CASCADE,
+    code_hash varchar(100) NOT NULL,
+    sent_at timestamptz NOT NULL DEFAULT now(),
+    attempts_left integer NOT NULL DEFAULT 5
 );
 
 CREATE TABLE exam (
@@ -120,3 +130,18 @@ CREATE TABLE plan_item (
     CONSTRAINT plan_item_review_nonneg CHECK (review_cards >= 0),
     CONSTRAINT plan_item_minutes_range CHECK (minutes BETWEEN 0 AND 600)
 );
+
+CREATE TABLE notification (
+    id bigserial PRIMARY KEY,
+    user_id bigint NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    type varchar(20) NOT NULL,
+    text text NOT NULL,
+    reminder_day date,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT notification_type_values CHECK (
+        type IN ('REMINDER', 'AT_RISK', 'PLAN_REBUILT', 'CHANGE_ACCEPTED', 'CHANGE_REJECTED', 'CARD_FIXED')
+    )
+);
+
+CREATE UNIQUE INDEX notification_reminder_day_uq
+    ON notification (user_id, reminder_day) WHERE type = 'REMINDER';
