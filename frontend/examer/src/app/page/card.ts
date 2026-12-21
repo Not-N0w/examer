@@ -194,7 +194,7 @@ import { Answer, Progress, StudyService } from '../service/study.service';
         }
       </div>
     } @else if (busy()) {
-      <p>Загрузка карточки…</p>
+      <p>Загрузка билета…</p>
     }
   `,
 })

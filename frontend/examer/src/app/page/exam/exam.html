@@ -35,13 +35,13 @@
     @if (owner && filling) {
       <div class="gate">
         <div class="gate-text">
-          <strong>{{ answered() }} из {{ needed }} карточек с ответами</strong>
-          <small>Для начала изучения нужно минимум {{ needed }} карточек с ответами.</small>
+          <strong>{{ answered() }} из {{ needed }} билетов с ответами</strong>
+          <small>Для начала изучения нужно минимум {{ needed }} билетов с ответами.</small>
         </div>
         <div
           class="meter"
           role="progressbar"
-          aria-label="Карточки с ответами"
+          aria-label="Билеты с ответами"
           aria-valuemin="0"
           [attr.aria-valuemax]="needed"
           [attr.aria-valuenow]="answered()"
@@ -101,7 +101,7 @@
   <div class="sections">
     <nav aria-label="Разделы экзамена">
       <button type="button" [attr.aria-pressed]="tab === 'cards'" (click)="tab = 'cards'">
-        Карточки <small>{{ cards().length }}</small>
+        Билеты <small>{{ cards().length }}</small>
       </button>
       <button type="button" [attr.aria-pressed]="tab === 'members'" (click)="tab = 'members'">
         Участники <small>{{ members().length }}</small>
@@ -182,7 +182,7 @@
             </button>
           </div>
           <button pButton class="primary" [disabled]="busy()" (click)="open('card')">
-            <i class="pi pi-plus" aria-hidden="true"></i> Карточка
+            <i class="pi pi-plus" aria-hidden="true"></i> Билет
           </button>
         }
       </div>
@@ -219,7 +219,7 @@
               </p>
               <div class="actions">
                 <a class="soft" [routerLink]="['/exams', item.id, 'cards', card.id]"
-                  >Открыть карточку <i class="pi pi-arrow-right" aria-hidden="true"></i
+                  >Открыть билет <i class="pi pi-arrow-right" aria-hidden="true"></i
                 ></a>
                 @if (editable) {
                   @if (filling && !card.answer) {
@@ -230,14 +230,14 @@
                   @if (moderator) {
                     <button
                       class="soft icon more"
-                      aria-label="Действия с карточкой"
-                      title="Действия с карточкой"
+                      aria-label="Действия с билетом"
+                      title="Действия с билетом"
                       [disabled]="busy()"
                       (click)="cardMenu.toggle($event)"
                     >
                       <i class="pi pi-ellipsis-h" aria-hidden="true"></i>
                     </button>
-                    <p-popover #cardMenu ariaLabel="Действия с карточкой">
+                    <p-popover #cardMenu ariaLabel="Действия с билетом">
                       <div class="menu" (click)="cardMenu.hide()">
                         <button (click)="open('card', card)">
                           <i class="pi pi-pencil"></i> Изменить
@@ -268,9 +268,9 @@
         </article>
       } @empty {
         <div class="card empty-list">
-          <strong>{{ search().trim() ? 'Ничего не найдено.' : 'Карточек пока нет.' }}</strong>
+          <strong>{{ search().trim() ? 'Ничего не найдено.' : 'Билетов пока нет.' }}</strong>
           @if (!search().trim() && editable && (filling || moderator)) {
-            <p>Добавьте первую карточку или загрузите вопросы из файла.</p>
+            <p>Добавьте первый билет или загрузите вопросы из файла.</p>
           }
         </div>
       }
@@ -325,7 +325,7 @@
         @let replacement = request.originalAnswer != null;
         @let stale = replacement && request.originalAnswer !== (card?.answer ?? '');
         <article class="request card">
-          <h2>{{ card?.question || 'Карточка №' + request.cardId }}</h2>
+          <h2>{{ card?.question || 'Билет №' + request.cardId }}</h2>
           <div class="versions">
             <div class="current">
               <strong>Текущий ответ</strong>
@@ -455,7 +455,7 @@
           </label>
           @if (selected) {
             <small
-              >При изменении вопроса или существующего ответа прогресс по карточке сбросится у всех
+              >При изменении вопроса или существующего ответа прогресс по билету сбросится у всех
               участников.</small
             >
           }
@@ -486,7 +486,7 @@
                 : action === 'card'
                   ? selected
                     ? 'Сохранить'
-                    : 'Добавить карточку'
+                    : 'Добавить билет'
                   : 'Сохранить ответ'
             }}
           </button>

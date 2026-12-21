@@ -194,7 +194,7 @@ import { CardStats, ExamStats, StudyService } from '../service/study.service';
                       <dd>{{ exam.progressPercent }}%</dd>
                     </div>
                     <div>
-                      <dt>Карточки</dt>
+                      <dt>Билеты</dt>
                       <dd>{{ exam.totalCards }}</dd>
                     </div>
                     <div>
@@ -219,7 +219,7 @@ import { CardStats, ExamStats, StudyService } from '../service/study.service';
         @if (id) {
           <section class="panel">
             <div class="toolbar">
-              <h2>Карточки</h2>
+              <h2>Билеты</h2>
               <a class="soft" routerLink="/stats">Все экзамены</a>
             </div>
             <div class="table-wrap">
@@ -248,7 +248,7 @@ import { CardStats, ExamStats, StudyService } from '../service/study.service';
                     </tr>
                   } @empty {
                     <tr>
-                      <td colspan="5" class="empty-cell">Нет карточек с ответами.</td>
+                      <td colspan="5" class="empty-cell">Нет билетов с ответами.</td>
                     </tr>
                   }
                 </tbody>
@@ -272,7 +272,7 @@ export class Stats extends RequestState {
       return [
         { label: 'Готовность', value: exam.readinessPercent + '%', hot: false },
         { label: 'Прогресс', value: exam.progressPercent + '%', hot: false },
-        { label: 'Карточек', value: String(exam.totalCards), hot: false },
+        { label: 'Билетов', value: String(exam.totalCards), hot: false },
         {
           label: 'Знакомых',
           value: exam.familiarCards + ' из ' + exam.totalCards,

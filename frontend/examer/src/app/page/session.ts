@@ -212,7 +212,7 @@ import { Session, StudyService } from '../service/study.service';
             <p class="text reply">{{ card.answer }}</p>
             <app-grade-form [busy]="busy()" (graded)="advance($event)" />
           } @else {
-            <p class="recall">Вспомните ответ и сравните его с карточкой.</p>
+            <p class="recall">Вспомните ответ и сравните его с билетом.</p>
             <button pButton class="primary reveal" (click)="revealed.set(true)">
               Показать ответ
             </button>
@@ -225,7 +225,7 @@ import { Session, StudyService } from '../service/study.service';
         <p>Загрузка занятия…</p>
       } @else {
         <div class="start">
-          <p>В занятие войдут карточки из плана на сегодня.</p>
+          <p>В занятие войдут билеты из плана на сегодня.</p>
           <button pButton class="primary" (click)="start()">Начать занятие</button>
         </div>
       }
@@ -282,13 +282,13 @@ export class SessionPage extends RequestState {
         ),
       );
     this.run(request, this.show, {
-      409: 'Занятие недоступно или карточки изменились. Попробуйте продолжить занятие.',
+      409: 'Занятие недоступно или билеты изменились. Попробуйте продолжить занятие.',
     });
   }
 
   protected start() {
     this.run(this.study.start(this.id), this.show, {
-      404: 'На сегодня нет запланированных карточек по этому экзамену.',
+      404: 'На сегодня нет запланированных билетов по этому экзамену.',
       409: 'Занятие уже завершено или сегодня недоступно.',
     });
   }

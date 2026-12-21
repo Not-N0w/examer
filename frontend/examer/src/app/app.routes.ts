@@ -35,7 +35,7 @@ export const routes: Routes = [
       page('exams/:id/session', 'Занятие', () =>
         import('./page/session').then((m) => m.SessionPage),
       ),
-      page('exams/:id/cards/:cardId', 'Карточка', () =>
+      page('exams/:id/cards/:cardId', 'Билет', () =>
         import('./page/card').then((m) => m.CardPage),
       ),
       page('exams/:id', 'Экзамен', () => import('./page/exam/exam').then((m) => m.ExamPage)),

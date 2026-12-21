@@ -92,7 +92,7 @@ export class ExamPage extends RequestState {
       case 'invite':
         return 'Пригласить участников';
       case 'card':
-        return this.selected ? 'Изменить карточку' : 'Новая карточка';
+        return this.selected ? 'Изменить билет' : 'Новый билет';
       case 'answer':
         return 'Добавить ответ';
       default:
@@ -177,7 +177,7 @@ export class ExamPage extends RequestState {
     )
       return;
     this.run(this.api.nextStage(this.id), () => this.load(), {
-      409: filling ? 'Нужно минимум 10 карточек с ответами.' : 'Экзамен уже завершён.',
+      409: filling ? 'Нужно минимум 10 билетов с ответами.' : 'Экзамен уже завершён.',
     });
   }
 
@@ -210,7 +210,7 @@ export class ExamPage extends RequestState {
   protected async deleteExam() {
     if (
       await this.confirmation().ask(
-        'Удалить экзамен со всеми карточками и результатами для всех участников?',
+        'Удалить экзамен со всеми билетами и результатами для всех участников?',
         'Удалить',
       )
     ) {
@@ -260,7 +260,7 @@ export class ExamPage extends RequestState {
   }
 
   protected async remove(card: Card) {
-    if (await this.confirmation().ask('Удалить карточку «' + card.question + '»?', 'Удалить')) {
+    if (await this.confirmation().ask('Удалить билет «' + card.question + '»?', 'Удалить')) {
       this.run(this.api.deleteCard(this.id, card.id), () => this.load());
     }
   }
@@ -297,7 +297,7 @@ export class ExamPage extends RequestState {
         ? this.api.editCard(this.id, card.id, data)
         : this.api.addCard(this.id, data);
       this.run(save, (saved) =>
-        this.saveCard(saved, card ? 'Карточка изменена.' : 'Карточка добавлена.'),
+        this.saveCard(saved, card ? 'Билет изменён.' : 'Билет добавлен.'),
       );
       return;
     }
