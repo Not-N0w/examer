@@ -41,7 +41,7 @@ public class ExamService {
 
     public List<ExamDto> getExams() {
         Long userId = examAccess.currentUserId();
-        var memberships = studyDayService.plannedExams(userId);
+        var memberships = studyDayService.generatePlan(userId).exams();
         boolean examToday = examMemberRepository.hasExamToday(userId);
         return memberships.stream().map(m -> examMapper.toDto(m, examToday)).toList();
     }
@@ -49,7 +49,7 @@ public class ExamService {
     public List<ExamStatsDto> getExamStats(Long examId) {
         Long userId = examAccess.currentUserId();
         var finished = new HashSet<Long>();
-        for (var member : studyDayService.plannedExams(userId)) {
+        for (var member : studyDayService.generatePlan(userId).exams()) {
             if (member.effectiveStage() == Exam.Stage.FINISHED) finished.add(member.getId().examId());
         }
         return examMemberRepository.getExamStats(userId, examId).stream()

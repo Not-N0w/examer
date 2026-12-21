@@ -8,16 +8,23 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.DynamicUpdate;
 
 @Getter
+@NoArgsConstructor
 @Setter
 @Entity
 @Table(name = "plan_item", uniqueConstraints = @UniqueConstraint(
         name = "plan_item_day_exam_uq", columnNames = {"study_day_id", "exam_id"}))
 @DynamicUpdate
 public class PlanItem extends BaseEntity {
+    public PlanItem(StudyDay day, Exam exam) {
+        this.studyDay = day;
+        this.exam = exam;
+    }
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "study_day_id", nullable = false)
     private StudyDay studyDay;

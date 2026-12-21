@@ -42,9 +42,12 @@ public class CardProgress {
     private LocalDate nextReview;
 
     public void recordGrade(BigDecimal grade, LocalDate today) {
-        coef = nextReview == null && coef.signum() == 0 ? grade
-                : coef.add(grade).divide(BigDecimal.TWO, 3, RoundingMode.HALF_UP);
+        coef = nextReview == null && coef.signum() == 0 ? grade : average(coef, grade);
         nextReview = today.plusDays(reviewInterval(coef.doubleValue()));
+    }
+
+    public static BigDecimal average(BigDecimal previous, BigDecimal grade) {
+        return previous.add(grade).divide(BigDecimal.TWO, 3, RoundingMode.HALF_UP);
     }
 
     public static int reviewInterval(double coefficient) {

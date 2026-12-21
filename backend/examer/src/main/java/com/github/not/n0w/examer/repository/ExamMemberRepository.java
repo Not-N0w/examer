@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -18,6 +19,8 @@ public interface ExamMemberRepository extends CrudRepository<ExamMember, ExamMem
                            where m.user_id = :userId and not m.is_blocked and e.exam_date = user_today(:userId))
             """, nativeQuery = true)
     boolean hasExamToday(Long userId);
+
+    boolean existsByUserIdAndBlockedFalseAndExamExamDate(Long userId, LocalDate date);
 
     @Query("""
             select new com.github.not.n0w.examer.model.dto.ExamStatsDto(

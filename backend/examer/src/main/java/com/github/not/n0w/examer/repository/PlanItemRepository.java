@@ -22,7 +22,7 @@ public interface PlanItemRepository extends CrudRepository<PlanItem, Long> {
     List<PlanItem> findAllByStudyDay_Id(Long studyDayId);
 
     @EntityGraph(attributePaths = {"studyDay", "exam"})
-    Optional<PlanItem> findByStudyDayUserIdAndExamIdAndStudyDayDay(Long userId, Long examId, LocalDate day);
+    Optional<PlanItem> findByStudyDay_User_IdAndExam_IdAndStudyDay_Day(Long userId, Long examId, LocalDate day);
 
     boolean existsByStudyDay_IdAndDoneFalse(Long studyDayId);
 

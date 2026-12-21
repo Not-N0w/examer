@@ -34,18 +34,14 @@ public class StudySessionService {
     private final CardMapper cardMapper;
 
     public StudySessionDto startSession(Long examId) {
-        Long userId = examAccess.currentUserId();
-        LocalDate today = studyDayService.generatePlan(userId);
-        PlanItem item = requirePlan(examAccess.requireStudent(examId), today);
-        generateSession(item);
+        var member = examAccess.requireStudent(examId);
+        LocalDate today = studyDayService.generatePlan(member.getId().userId()).today();
+        PlanItem item = requirePlan(member, today);
+        if (!item.started()) generateSession(item);
         return nextStep(item);
     }
 
     private void generateSession(PlanItem item) {
-        if (item.getSessionStep() != null) {
-            return;
-        }
-
         int cards = stepRepository.generateSteps(item.getId(), item.getReviewCards(), item.getNewCards()) / 2;
         if (cards == 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "No cards to study today");
@@ -66,8 +62,7 @@ public class StudySessionService {
         var member = examAccess.requireMember(examId);
         Long userId = member.getId().userId();
         LocalDate today = studyDayRepository.getToday(userId);
-        PlanItem item = planItemRepository.findByStudyDayUserIdAndExamIdAndStudyDayDay(userId, examId, today)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No session for today"));
+        PlanItem item = findPlan(member, today);
         examAccess.requireStudyStage(member);
         return toDto(item, item.isDone() ? null : currentStep(item));
     }
@@ -103,10 +98,14 @@ public class StudySessionService {
                         : List.of(), item.isDone());
     }
 
-    private PlanItem requirePlan(ExamMember member, LocalDate today) {
+    private PlanItem findPlan(ExamMember member, LocalDate today) {
         var id = member.getId();
-        PlanItem item = planItemRepository.findByStudyDayUserIdAndExamIdAndStudyDayDay(id.userId(), id.examId(), today)
+        return planItemRepository.findByStudyDay_User_IdAndExam_IdAndStudyDay_Day(id.userId(), id.examId(), today)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No study plan for today"));
+    }
+
+    private PlanItem requirePlan(ExamMember member, LocalDate today) {
+        PlanItem item = findPlan(member, today);
         if (item.isDone()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Session already completed");
         }

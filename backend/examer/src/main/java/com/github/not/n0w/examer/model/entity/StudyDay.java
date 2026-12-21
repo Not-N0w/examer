@@ -10,16 +10,23 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDate;
 
 @Getter
+@NoArgsConstructor
 @Setter
 @Entity
 @Table(name = "study_day", uniqueConstraints = @UniqueConstraint(
         name = "study_day_user_day_uq", columnNames = {"user_id", "day"}))
 public class StudyDay extends BaseEntity {
+    public StudyDay(User user, LocalDate day) {
+        this.user = user;
+        this.day = day;
+    }
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;

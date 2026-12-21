@@ -48,11 +48,4 @@ public interface StudyDayRepository extends CrudRepository<StudyDay, Long> {
             where m.user_id = :userId and not m.is_blocked and e.exam_date >= :today
             """, nativeQuery = true)
     List<LocalDate> getUnavailableDays(Long userId, LocalDate today);
-
-    @Modifying
-    @Query(value = """
-            insert into study_day (user_id, day, status) values (:userId, :day, 'DAY_OFF')
-            on conflict (user_id, day) do nothing
-            """, nativeQuery = true)
-    void insertDayOff(Long userId, LocalDate day);
 }

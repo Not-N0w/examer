@@ -91,7 +91,7 @@ public class StudyTimeService {
         for (var at : events.subSet(from, true, target, true)) {
             var local = at.atZone(zone);
             var day = local.toLocalDate();
-            var plan = plans.generatePlan(user.getId(), active, day, at).get(day);
+            var plan = plans.planAt(user, active, at).days().get(day);
             if (local.getHour() >= 15 && user.isRemindersEnabled() && user.isEmailVerified()
                     && plan != null && plan.getMinutes() > 0
                     && plan.getExams().stream().noneMatch(StudyDayDto.ExamPlan::started) && notified.add(day)) {
