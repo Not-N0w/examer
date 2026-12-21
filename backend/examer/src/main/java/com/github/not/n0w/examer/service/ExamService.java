@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
@@ -37,18 +38,35 @@ public class ExamService {
     private final StudyDayService studyDayService;
 
     public List<ExamDto> getExams() {
-        return examMapper.toDtos(studyDayService.plannedExams(examAccess.currentUserId()));
+        Long userId = examAccess.currentUserId();
+        var exams = examMapper.toDtos(studyDayService.plannedExams(userId));
+        boolean examToday = examMemberRepository.hasExamToday(userId);
+        exams.forEach(exam -> exam.setExamToday(examToday));
+        return exams;
     }
 
     public List<ExamStatsDto> getExamStats(Long examId) {
         Long userId = examAccess.currentUserId();
-        studyDayService.generatePlan(userId);
-        return examMemberRepository.getExamStats(userId, examId);
+        var finished = new HashSet<Long>();
+        for (var member : studyDayService.plannedExams(userId)) {
+            if (member.effectiveStage() == Exam.Stage.FINISHED) finished.add(member.getId().examId());
+        }
+        return examMemberRepository.getExamStats(userId, examId).stream()
+                .map(stats -> finished.contains(stats.examId()) ? stats.finished() : stats)
+                .filter(stats -> stats.stage() != Exam.Stage.FILLING)
+                .toList();
     }
 
-    @Transactional(readOnly = true)
     public ExamDto getExam(Long examId) {
-        return examMapper.toDto(examAccess.requireMember(examId));
+        var member = examAccess.requireMember(examId);
+        studyDayService.generatePlan(member.getId().userId());
+        return details(member);
+    }
+
+    private ExamDto details(ExamMember member) {
+        var dto = examMapper.toDto(member);
+        dto.setExamToday(examMemberRepository.hasExamToday(member.getId().userId()));
+        return dto;
     }
 
     @Transactional(readOnly = true)
@@ -61,7 +79,7 @@ public class ExamService {
         requireInvite(inviteCode, userId, true);
         Long examId = examMemberRepository.joinExam(userId, inviteCode);
         studyDayService.generatePlan(userId);
-        return getExam(examId);
+        return details(examAccess.requireMember(examId));
     }
 
     private Exam requireInvite(String inviteCode, Long userId, boolean joining) {
@@ -93,19 +111,19 @@ public class ExamService {
         member.setPriority(owner.isManualPriorities() ? examMemberRepository.getNextPriority(owner.getId()) : 0);
         member = examMemberRepository.save(member);
         studyDayService.generatePlan(owner.getId());
-        return examMapper.toDto(member);
+        return details(member);
     }
 
     public ExamDto updateExam(Long examId, ExamDto dto) {
         ExamMember owner = examAccess.lockOwner(examId);
         Exam exam = owner.getExam();
-        examAccess.requireOpenExam(exam);
+        examAccess.requireOpenExam(owner);
         exam.setTitle(dto.getTitle().strip());
         if (!exam.getExamDate().equals(dto.getExamDate())) {
             exam.setExamDate(dto.getExamDate());
             studyDayService.refreshExamPlans(examId);
         }
-        return examMapper.toDto(owner);
+        return details(owner);
     }
 
     public void deleteExam(Long examId) {
@@ -147,7 +165,7 @@ public class ExamService {
         ExamMember member = examAccess.lockOwner(examId);
         Exam exam = member.getExam();
 
-        switch (exam.getStage()) {
+        switch (member.effectiveStage()) {
             case FILLING -> {
                 if (cardRepository.countFilledCards(examId) < 10) {
                     throw new ResponseStatusException(HttpStatus.CONFLICT, "At least 10 answered cards are required");
@@ -158,6 +176,6 @@ public class ExamService {
             case FINISHED -> throw new ResponseStatusException(HttpStatus.CONFLICT, "Exam is already finished");
         }
         studyDayService.refreshExamPlans(examId);
-        return examMapper.toDto(member);
+        return details(member);
     }
 }

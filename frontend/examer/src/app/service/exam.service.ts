@@ -17,6 +17,7 @@ export interface Exam extends ExamPreview {
   inviteCode: string;
   priority: number;
   atRisk: boolean;
+  examToday: boolean;
   role: keyof typeof roles;
 }
 
@@ -39,6 +40,7 @@ export interface Card {
 export type CardInput = Pick<Card, 'question' | 'answer' | 'minutesToLearn'>;
 
 export interface Note {
+  createdAt: string;
   id: number;
   text: string;
   status: 'LOCAL' | 'PROPOSED' | 'ACCEPTED';

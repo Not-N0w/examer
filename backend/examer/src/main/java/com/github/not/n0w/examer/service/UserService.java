@@ -54,6 +54,16 @@ public class UserService implements UserDetailsService {
         return userMapper.toDto(user);
     }
 
+    @Transactional
+    public UserDto updateReminders(Long userId, boolean enabled) {
+        User user = userRepository.lockById(userId).orElseThrow();
+        if (enabled && !user.isEmailVerified()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Verify email before enabling reminders");
+        }
+        user.setRemindersEnabled(enabled);
+        return userMapper.toDto(user);
+    }
+
     private void validateTimezone(String timezone) {
         if (timezone == null || !ZoneId.getAvailableZoneIds().contains(timezone)
                 || !userRepository.supportsTimezone(timezone)) {

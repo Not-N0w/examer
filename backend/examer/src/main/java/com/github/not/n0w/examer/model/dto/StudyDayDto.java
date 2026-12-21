@@ -17,6 +17,9 @@ public class StudyDayDto {
     private int minutes;
 
     private final List<ExamPlan> exams = new ArrayList<>();
+    private final List<ExamEvent> examEvents = new ArrayList<>();
+
+    public record ExamEvent(Long examId, String title) {}
 
     public StudyDayDto(LocalDate day, StudyDay.Status status) {
         this.day = day;

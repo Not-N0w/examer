@@ -1,10 +1,12 @@
 package com.github.not.n0w.examer.repository;
 
+import com.github.not.n0w.examer.model.entity.Card;
 import com.github.not.n0w.examer.model.entity.StudySessionStep;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface StudySessionStepRepository extends CrudRepository<StudySessionStep, Long> {
@@ -44,6 +46,14 @@ public interface StudySessionStepRepository extends CrudRepository<StudySessionS
     int generateSteps(Long itemId, int reviewCards, int newCards);
 
     int countByPlanItem_IdAndPhase(Long planItemId, StudySessionStep.Phase phase);
+
+    @Query("""
+            select c from StudySessionStep s join s.card c
+            where s.planItem.id = :itemId and s.phase = LEARN and s.stepNumber >= :stepNumber
+              and c.exam.id = s.planItem.exam.id and length(trim(c.answer)) > 0
+            order by s.stepNumber
+            """)
+    List<Card> findLearningCards(Long itemId, int stepNumber);
 
     @Query("""
             select s from StudySessionStep s join fetch s.card c

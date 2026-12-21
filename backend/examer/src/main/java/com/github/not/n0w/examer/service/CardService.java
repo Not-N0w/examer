@@ -27,6 +27,7 @@ public class CardService {
     private final CardRepository cardRepository;
     private final CardProgressRepository cardProgressRepository;
     private final ExamAccess examAccess;
+    private final StudyPlanner planner;
     private final CardMapper cardMapper;
 
     @Transactional(readOnly = true)
@@ -39,8 +40,9 @@ public class CardService {
     public List<CardStatsDto> getCardStats(Long examId) {
         ExamMember member = examAccess.requireMember(examId);
         var stats = cardProgressRepository.getCardStats(member.getId().userId(), examId);
+        var reviewDates = planner.reviewDates(member);
         for (var card : stats) {
-            card.setNextReview(member.visibleReviewDate(card.getNextReview()));
+            card.setNextReview(reviewDates.apply(card.getNextReview()));
         }
         return stats;
     }
@@ -125,7 +127,7 @@ public class CardService {
 
     private ExamMember requireCardAccess(Long examId) {
         ExamMember member = examAccess.lockMember(examId);
-        examAccess.requireOpenExam(member.getExam());
+        examAccess.requireOpenExam(member);
         if (member.getExam().getStage() == Exam.Stage.STUDYING && !member.canModerate()) {
             throw new AccessDeniedException("Only the owner or a moderator can change cards during studying");
         }

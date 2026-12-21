@@ -12,9 +12,12 @@ public class UserDto implements Principal {
     private String login;
     private String email;
     private boolean emailVerified;
+    private boolean remindersEnabled;
     private String timezone;
     private String avatarObjectKey;
     private Instant createdAt;
+    private Instant serverTime;
+    private long timeOffsetMs;
 
     @Override
     @JsonIgnore

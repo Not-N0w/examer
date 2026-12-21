@@ -3,6 +3,8 @@ CREATE TABLE users (
     login varchar(50) NOT NULL UNIQUE,
     email varchar(255) NOT NULL UNIQUE,
     email_verified boolean NOT NULL DEFAULT false,
+    reminders_enabled boolean NOT NULL DEFAULT false,
+    time_offset_ms bigint NOT NULL DEFAULT 0,
     password_hash varchar(255) NOT NULL,
     timezone varchar(64) NOT NULL DEFAULT 'Europe/Moscow',
     manual_priorities boolean NOT NULL DEFAULT false,

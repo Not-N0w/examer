@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
@@ -76,6 +77,13 @@ public class AuthController {
     @GetMapping("/me")
     public UserDto getCurrentUser(@AuthenticationPrincipal UserDto user) {
         return user;
+    }
+
+    public record RemindersRequest(@NotNull Boolean enabled) {}
+
+    @PatchMapping("/me/reminders")
+    public UserDto updateReminders(@AuthenticationPrincipal UserDto user, @Valid @RequestBody RemindersRequest request) {
+        return userService.updateReminders(user.getId(), request.enabled());
     }
 
     public record TimezoneRequest(String timezone) {}

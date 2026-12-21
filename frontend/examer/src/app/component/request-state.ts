@@ -1,6 +1,7 @@
-import { DestroyRef, inject, signal } from '@angular/core';
+import { DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
+import { AuthService } from '../service/auth.service';
 
 const errors: Record<number, string> = {
   400: 'Проверьте введённые данные.',
@@ -14,6 +15,18 @@ export abstract class RequestState {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly notice = signal('');
+
+  protected watchStudyTime(load: () => void) {
+    const auth = inject(AuthService);
+    let previous = '';
+    effect(() => {
+      const current = auth.studyTime();
+      if (current && current !== previous && !this.busy()) {
+        previous = current;
+        untracked(load);
+      }
+    });
+  }
 
   protected run<T>(
     request: Observable<T>,

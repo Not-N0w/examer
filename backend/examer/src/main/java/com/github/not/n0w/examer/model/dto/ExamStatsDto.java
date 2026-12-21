@@ -6,4 +6,9 @@ import java.time.LocalDate;
 
 public record ExamStatsDto(Long examId, String title, LocalDate examDate, Exam.Stage stage,
                            long totalCards, long familiarCards, long newCards,
-                           int progressPercent, int readinessPercent, boolean atRisk) {}
+                           int progressPercent, int readinessPercent, boolean atRisk) {
+    public ExamStatsDto finished() {
+        return new ExamStatsDto(examId, title, examDate, Exam.Stage.FINISHED, totalCards, familiarCards,
+                newCards, progressPercent, readinessPercent, false);
+    }
+}

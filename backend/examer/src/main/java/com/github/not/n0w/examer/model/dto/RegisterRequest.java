@@ -16,6 +16,8 @@ public class RegisterRequest extends AuthRequest {
     @Size(max = 255, message = "Email is too long")
     private String email;
 
+    private boolean remindersEnabled;
+
     @NotBlank
     @Pattern(regexp = "[0-9]{6}")
     @ToString.Exclude

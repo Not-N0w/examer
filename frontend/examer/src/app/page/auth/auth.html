@@ -20,6 +20,7 @@
 </nav>
 
 @if (sentAt()) {
+  <h1>Подтвердите почту</h1>
   <app-email-code
     [email]="email"
     [sentAt]="sentAt()"
@@ -27,8 +28,12 @@
     (verify)="confirm($event)"
     (resend)="sendCode()"
   />
-  <button type="button" class="back" [disabled]="busy()" (click)="edit()">Изменить данные</button>
+  <button type="button" class="soft edit" [disabled]="busy()" (click)="edit()">
+    <i class="pi pi-arrow-left" aria-hidden="true"></i> Изменить данные
+  </button>
 } @else {
+  <h1>{{ register ? 'Создать аккаунт' : 'С возвращением' }}</h1>
+
   <form (ngSubmit)="submit()" (input)="error.set('')" ngNativeValidate>
     @if (next.startsWith('/join/')) {
       <span>После {{ register ? 'регистрации' : 'входа' }} откроется приглашение на экзамен.</span>
@@ -101,11 +106,23 @@
 
     @if (register) {
       <app-timezone [(value)]="timezone" [disabled]="busy()" />
+      <label class="consent">
+        <input
+          type="checkbox"
+          name="remindersEnabled"
+          [(ngModel)]="remindersEnabled"
+          [disabled]="busy()"
+        />
+        <span
+          >Хочу получать напоминания по почте, если к 15:00 не начну занятие
+          <small>(необязательно)</small></span
+        >
+      </label>
     }
 
     <footer>
-      <button pButton type="submit" [disabled]="busy()">
-        {{ busy() ? 'Подождите…' : register ? 'Получить код' : 'Войти' }}
+      <button pButton type="submit" class="submit" [disabled]="busy()">
+        {{ busy() ? 'Подождите…' : register ? 'Получить код на почту' : 'Войти' }}
         <i class="pi pi-arrow-right" aria-hidden="true"></i>
       </button>
     </footer>

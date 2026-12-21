@@ -38,8 +38,8 @@ const cities: Record<string, string> = {
       appendTo="body"
     />
     @if (detected !== value()) {
-      <button type="button" [disabled]="disabled()" (click)="value.set(detected)">
-        Использовать пояс устройства ({{ detected }})
+      <button type="button" class="soft" [disabled]="disabled()" (click)="value.set(detected)">
+        <i class="pi pi-globe"></i> Использовать пояс устройства ({{ detected }})
       </button>
     }
   `,
@@ -50,24 +50,21 @@ const cities: Record<string, string> = {
       gap: 8px;
     }
     label {
-      font-size: 17px;
-      font-weight: 800;
+      font-size: 16px;
+      font-weight: 750;
     }
     p-select {
       min-width: 0;
       width: 100%;
       border: 2px solid var(--ink);
-      border-radius: 12px;
-      background: #fafbfd;
+      border-radius: 13px;
+      background: #fbfbfd;
       padding: 4px;
     }
     button {
-      color: var(--accent);
-      border: 0;
-      background: none;
+      justify-self: start;
       text-align: left;
-      padding: 0;
-      font-size: 14px;
+      overflow-wrap: anywhere;
     }
   `,
 })

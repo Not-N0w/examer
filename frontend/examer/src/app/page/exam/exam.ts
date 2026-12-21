@@ -1,15 +1,19 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { AuthService } from '../../service/auth.service';
+import { CardNotes } from '../../component/card-notes';
 import { Avatar } from '../../component/avatar';
+import { daysLabel, daysUntil } from '../../component/days';
+import { Confirmation, Modal } from '../../component/modal';
+import { ExamDate } from '../../component/exam-date';
 import { RequestState } from '../../component/request-state';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
+import { Popover } from 'primeng/popover';
 import { Textarea } from 'primeng/textarea';
-import { forkJoin, interval, of, switchMap } from 'rxjs';
+import { forkJoin, of, switchMap } from 'rxjs';
 import {
   Card,
   ChangeRequest,
@@ -21,22 +25,36 @@ import {
 } from '../../service/exam.service';
 
 type Tab = 'cards' | 'members' | 'requests';
-type Action = 'exam' | 'invite' | 'card' | 'answer' | 'request';
+type Action = 'exam' | 'invite' | 'card' | 'answer' | 'request' | 'format';
 
 @Component({
-  imports: [DatePipe, FormsModule, RouterLink, ButtonDirective, InputText, Textarea, Avatar],
+  imports: [
+    ExamDate,
+    Confirmation,
+    Modal,
+    DatePipe,
+    FormsModule,
+    RouterLink,
+    ButtonDirective,
+    InputText,
+    Textarea,
+    Popover,
+    Avatar,
+    CardNotes,
+  ],
   templateUrl: './exam.html',
   styleUrl: './exam.css',
 })
 export class ExamPage extends RequestState {
+  private readonly confirmation = viewChild.required(Confirmation);
   private readonly api = inject(ExamService);
   protected readonly auth = inject(AuthService);
   private readonly id = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
   private readonly router = inject(Router);
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   protected readonly stages = stages;
   protected readonly roles = roles;
   protected readonly exam = signal<Exam | null>(null);
+  protected readonly expanded = signal(new Set<number>());
   protected readonly cards = signal<Card[]>([]);
   protected readonly members = signal<Member[]>([]);
   protected readonly requests = signal<ChangeRequest[]>([]);
@@ -49,6 +67,11 @@ export class ExamPage extends RequestState {
         card.question.toLowerCase().includes(term) || card.answer?.toLowerCase().includes(term),
     );
   });
+  protected readonly answered = computed(() => this.cards().filter((card) => !!card.answer).length);
+  protected readonly needed = 10;
+  protected readonly gate = computed(() =>
+    Math.min(100, Math.round((this.answered() / this.needed) * 100)),
+  );
   protected readonly cardsById = computed(
     () => new Map(this.cards().map((card) => [card.id, card])),
   );
@@ -58,7 +81,23 @@ export class ExamPage extends RequestState {
   protected minutes = 10;
   protected readonly copied = signal('');
   protected tab: Tab = 'cards';
-  protected action: Action = 'card';
+  protected action: Action | null = null;
+  protected get heading() {
+    switch (this.action) {
+      case 'exam':
+        return 'Изменить экзамен';
+      case 'format':
+        return 'Формат файла с вопросами';
+      case 'invite':
+        return 'Пригласить участников';
+      case 'card':
+        return this.selected ? 'Изменить билет' : 'Новый билет';
+      case 'answer':
+        return 'Добавить ответ';
+      default:
+        return 'Новый запрос';
+    }
+  }
   protected selected?: Card;
   protected title = '';
   protected examDate = '';
@@ -71,17 +110,29 @@ export class ExamPage extends RequestState {
 
   constructor() {
     super();
-    this.load();
-    interval(60000)
-      .pipe(takeUntilDestroyed())
-      .subscribe(() => {
-        const exam = this.exam();
-        if (!exam || exam.stage === 'FINISHED' || this.busy() || this.dialog().nativeElement.open)
-          return;
-        if (Date.now() >= Date.parse(exam.deadline)) {
-          this.run(this.api.get(this.id), (updated) => this.exam.set(updated));
-        }
-      });
+    this.watchStudyTime(() => this.load());
+    let checked = '';
+    effect(() => {
+      const exam = this.exam();
+      if (!exam || exam.stage === 'FINISHED' || this.busy() || this.action) return;
+      if (this.auth.now() < Date.parse(exam.deadline)) {
+        checked = '';
+      } else if (checked !== exam.deadline) {
+        checked = exam.deadline;
+        this.run(this.api.get(this.id), (updated) => this.exam.set(updated));
+      }
+    });
+  }
+
+  protected leftLabel(date: string) {
+    return daysLabel(daysUntil(date, this.auth.today()));
+  }
+
+  protected toggleCard(id: number) {
+    const open = new Set(this.expanded());
+    if (open.has(id)) open.delete(id);
+    else open.add(id);
+    this.expanded.set(open);
   }
 
   protected load() {
@@ -108,23 +159,27 @@ export class ExamPage extends RequestState {
     });
   }
 
-  protected nextStage(exam: Exam) {
+  protected async nextStage(exam: Exam) {
     const filling = exam.stage === 'FILLING';
     if (
-      !confirm(
+      !(await this.confirmation().ask(
         (filling ? 'Начать изучение?' : 'Завершить экзамен?') +
           ' Вернуться к предыдущему этапу будет нельзя.',
-      )
+      ))
     )
       return;
     this.run(this.api.nextStage(this.id), () => this.load(), {
-      409: filling ? 'Нужно минимум 10 карточек с ответами.' : 'Экзамен уже завершён.',
+      409: filling ? 'Нужно минимум 10 билетов с ответами.' : 'Экзамен уже завершён.',
     });
   }
 
-  protected manage(member: Member, action: 'moderator' | 'block') {
+  protected async manage(member: Member, action: 'moderator' | 'block') {
     const enable = action === 'moderator' ? member.role !== 'MODERATOR' : !member.blocked;
-    if (action === 'block' && enable && !confirm('Заблокировать участника ' + member.login + '?'))
+    if (
+      action === 'block' &&
+      enable &&
+      !(await this.confirmation().ask('Заблокировать участника ' + member.login + '?'))
+    )
       return;
     this.run(this.api.member(this.id, member.userId, action, enable), () => this.load());
   }
@@ -136,6 +191,7 @@ export class ExamPage extends RequestState {
   }
 
   protected saveExam() {
+    if (!this.examDate) return this.error.set('Введите дату в формате ДД.ММ.ГГГГ.');
     if (!this.title.trim()) return this.error.set('Введите название экзамена.');
     this.run(this.api.update(this.id, this.title.trim(), this.examDate), (exam) => {
       this.exam.set(exam);
@@ -143,13 +199,18 @@ export class ExamPage extends RequestState {
     });
   }
 
-  protected deleteExam() {
-    if (confirm('Удалить экзамен со всеми карточками и результатами для всех участников?')) {
+  protected async deleteExam() {
+    if (
+      await this.confirmation().ask(
+        'Удалить экзамен со всеми билетами и результатами для всех участников?',
+        'Удалить',
+      )
+    ) {
       this.run(this.api.remove(this.id), () => this.router.navigateByUrl('/'));
     }
   }
 
-  protected leave() {
+  protected async leave() {
     let message = 'Выйти из экзамена?';
     if (this.exam()?.role === 'OWNER') {
       const active = this.members().filter((m) => !m.blocked && m.role !== 'OWNER');
@@ -158,7 +219,7 @@ export class ExamPage extends RequestState {
         ? ' Новым владельцем станет ' + next.login + '.'
         : ' Других активных участников нет, экзамен будет удалён.';
     }
-    if (confirm(message)) {
+    if (await this.confirmation().ask(message, 'Выйти')) {
       this.run(this.api.leave(this.id), () => this.router.navigateByUrl('/'));
     }
   }
@@ -190,8 +251,8 @@ export class ExamPage extends RequestState {
     });
   }
 
-  protected remove(card: Card) {
-    if (confirm('Удалить карточку «' + card.question + '»?')) {
+  protected async remove(card: Card) {
+    if (await this.confirmation().ask('Удалить билет «' + card.question + '»?', 'Удалить')) {
       this.run(this.api.deleteCard(this.id, card.id), () => this.load());
     }
   }
@@ -205,7 +266,6 @@ export class ExamPage extends RequestState {
     this.copied.set('');
     this.error.set('');
     this.notice.set('');
-    this.dialog().nativeElement.showModal();
   }
 
   protected async copy(input: HTMLInputElement) {
@@ -229,7 +289,7 @@ export class ExamPage extends RequestState {
         ? this.api.editCard(this.id, card.id, data)
         : this.api.addCard(this.id, data);
       this.run(save, (saved) =>
-        this.saveCard(saved, card ? 'Карточка изменена.' : 'Карточка добавлена.'),
+        this.saveCard(saved, card ? 'Билет изменён.' : 'Билет добавлен.'),
       );
       return;
     }
@@ -243,9 +303,13 @@ export class ExamPage extends RequestState {
     }
     if (answer === card.answer?.trim()) return this.error.set('Измените ответ перед отправкой.');
     this.run(this.api.propose(this.id, card.id, { newAnswer: answer }), (request) => {
-      if (this.exam()?.role !== 'MEMBER') this.requests.update((items) => [...items, request]);
+      this.addRequest(request);
       this.done('Запрос отправлен на рассмотрение.');
     });
+  }
+
+  protected addRequest(request: ChangeRequest) {
+    if (this.exam()?.role !== 'MEMBER') this.requests.update((items) => [...items, request]);
   }
 
   protected review(request: ChangeRequest, decision: 'apply' | 'reject') {
@@ -267,11 +331,14 @@ export class ExamPage extends RequestState {
         : [...cards, saved],
     );
     this.search.set('');
+    if (this.exam()?.stage === 'STUDYING') {
+      this.run(this.api.get(this.id), (exam) => this.exam.set(exam));
+    }
     this.done(message);
   }
 
   private done(message: string) {
-    this.dialog().nativeElement.close();
+    this.action = null;
     this.notice.set(message);
   }
 }

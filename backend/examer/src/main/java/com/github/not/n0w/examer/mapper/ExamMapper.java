@@ -13,8 +13,10 @@ import java.util.List;
 
 @Mapper(config = MappingConfig.class)
 public interface ExamMapper {
+    @Mapping(target = "examToday", ignore = true)
     @Mapping(target = ".", source = "exam")
     @Mapping(target = "id", source = "exam.id")
+    @Mapping(target = "stage", expression = "java(member.effectiveStage())")
     @Mapping(target = "deadline", expression = "java(member.getExam().deadline())")
     @Mapping(target = "ownerId", source = "exam.owner.id")
     ExamDto toDto(ExamMember member);

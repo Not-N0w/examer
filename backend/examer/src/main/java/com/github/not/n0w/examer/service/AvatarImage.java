@@ -7,6 +7,7 @@ import org.springframework.web.server.ResponseStatusException;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.MemoryCacheImageInputStream;
+import javax.imageio.stream.MemoryCacheImageOutputStream;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
@@ -58,7 +59,9 @@ final class AvatarImage {
             graphics.dispose();
         }
         var result = new ByteArrayOutputStream();
-        ImageIO.write(avatar, "png", result);
+        try (var output = new MemoryCacheImageOutputStream(result)) {
+            ImageIO.write(avatar, "png", output);
+        }
         return result.toByteArray();
     }
 

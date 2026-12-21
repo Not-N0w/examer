@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Card, ExamPreview } from './exam.service';
 
 export interface StudyDay {
+  examEvents: { examId: number; title: string }[];
   exams: {
     examId: number;
     title: string;
@@ -28,6 +29,7 @@ export interface Session {
   stepNumber: number | null;
   phase: 'LEARN' | 'REVIEW' | 'MIXED' | null;
   card: Card | null;
+  learningCards: Card[];
   done: boolean;
 }
 
@@ -69,7 +71,7 @@ export class StudyService {
 
   dayOff(day: string, off: boolean) {
     const url = `/api/calendar/${day}/day-off`;
-    return off ? this.http.put<void>(url, null) : this.http.delete<void>(url);
+    return off ? this.http.put<StudyDay[]>(url, null) : this.http.delete<StudyDay[]>(url);
   }
 
   stats(examId: number | null) {

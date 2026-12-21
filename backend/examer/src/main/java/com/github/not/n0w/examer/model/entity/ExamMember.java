@@ -64,12 +64,14 @@ public class ExamMember {
     @Setter(AccessLevel.NONE)
     private Instant joinedAt;
 
-    public LocalDate lastStudyDay() {
-        return exam.deadline().minusNanos(1).atZone(ZoneId.of(user.getTimezone())).toLocalDate();
+    public Exam.Stage effectiveStage() {
+        return user.now().isBefore(exam.deadline()) ? exam.getStage() : Exam.Stage.FINISHED;
     }
 
-    public LocalDate visibleReviewDate(LocalDate date) {
-        return date != null && exam.canStudyNow() && !date.isAfter(lastStudyDay()) ? date : null;
+    public LocalDate lastStudyDay() {
+        LocalDate last = exam.getExamDate().minusDays(1);
+        LocalDate cutoff = exam.deadline().minusNanos(1).atZone(ZoneId.of(user.getTimezone())).toLocalDate();
+        return last.isBefore(cutoff) ? last : cutoff;
     }
 
     public boolean isOwner() {

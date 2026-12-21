@@ -47,12 +47,12 @@ class ExamAccess {
 
     ExamMember lockStudent(Long examId) {
         var member = lockMember(examId);
-        requireStudyStage(member.getExam());
+        requireStudyStage(member);
         return member;
     }
 
-    void requireStudyStage(Exam exam) {
-        if (!exam.canStudyNow()) {
+    void requireStudyStage(ExamMember member) {
+        if (member.effectiveStage() != Exam.Stage.STUDYING || examMemberRepository.hasExamToday(currentUserId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Exam is not available for study");
         }
     }
@@ -65,8 +65,8 @@ class ExamAccess {
         return member;
     }
 
-    void requireOpenExam(Exam exam) {
-        if (exam.getStage() == Exam.Stage.FINISHED) {
+    void requireOpenExam(ExamMember member) {
+        if (member.effectiveStage() == Exam.Stage.FINISHED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Exam is already finished");
         }
     }

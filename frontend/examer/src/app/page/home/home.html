@@ -1,72 +1,147 @@
-<div class="toolbar">
-  <h1>{{ signedIn ? 'Мои экзамены' : 'Подготовка к экзаменам' }}</h1>
-  <div class="actions">
-    <a pButton routerLink="/join">Присоединиться</a>
-    <a pButton class="primary" routerLink="/create">Создать экзамен</a>
-  </div>
-</div>
-@if (error()) {
-  <p role="alert">{{ error() }}</p>
-  <button pButton (click)="load()">Обновить</button>
-}
-@if (exams().length) {
-  <section class="panel">
-    <div class="toolbar">
-      <div>
-        <h2>Порядок подготовки</h2>
-        <small>Перетащите экзамен за маркер. Чем выше строка, тем выше приоритет.</small>
+@if (!signedIn) {
+  <section class="hero">
+    <div class="copy">
+      <h1>Готовьтесь к экзаменам вместе</h1>
+      <p class="lede">
+        Подготовьте билеты вместе с одногруппниками. В календаре появится план занятий, а
+        в статистике — ваша готовность.
+      </p>
+      <div class="actions">
+        <a pButton class="primary" routerLink="/register">Создать аккаунт</a>
+        <a pButton routerLink="/login">Войти</a>
       </div>
-      <button pButton type="button" [disabled]="busy()" (click)="reset()">По дате</button>
     </div>
-    <div
-      cdkDropList
-      [cdkDropListDisabled]="busy()"
-      (cdkDropListDropped)="move($event.previousIndex, $event.currentIndex)"
-    >
-      @for (exam of exams(); track exam.id; let i = $index) {
-        <div class="exam-row" cdkDrag cdkDragLockAxis="y" cdkDragPreviewContainer="parent">
-          <button
-            type="button"
-            class="handle"
-            cdkDragHandle
-            [attr.aria-label]="
-              'Приоритет ' +
-              (i + 1) +
-              '. ' +
-              exam.title +
-              '. Для перемещения используйте стрелки вверх и вниз.'
-            "
-            title="Перетащите или используйте стрелки ↑ и ↓"
-            (keydown.arrowup)="$event.preventDefault(); move(i, i - 1)"
-            (keydown.arrowdown)="$event.preventDefault(); move(i, i + 1)"
-          >
-            <span aria-hidden="true">⠿</span> {{ i + 1 }}
-          </button>
-          <div class="name">
-            <a [routerLink]="['/exams', exam.id]">{{ exam.title }}</a>
-            @if (exam.atRisk && exam.stage === 'STUDYING') {
-              <small>Есть риск не успеть</small>
-            }
-          </div>
-          <span class="date">{{ exam.examDate | date: 'dd.MM.yyyy' }}</span>
-          <span class="badge" [class.gray]="exam.stage === 'FINISHED'">{{
-            stages[exam.stage]
-          }}</span>
-          <span class="role">{{ roles[exam.role] }}</span>
-        </div>
+    <div class="deck" aria-hidden="true">
+      <div class="sheet back"></div>
+      <div class="sheet mid"><span>Какие бывают типы индексов?</span></div>
+      <div class="sheet front">
+        <small>Новый билет</small>
+        <strong>Что такое транзакция?</strong>
+        <div class="lines"><i></i><i></i><i></i></div>
+        <span class="badge green">Отлично</span>
+      </div>
+    </div>
+  </section>
+  <ol class="steps">
+    <li>Создайте экзамен<small>или присоединитесь по ссылке</small></li>
+    <li>Заполните билеты<small>вопросы и ответы вместе</small></li>
+    <li>Занимайтесь по плану<small>каждый день понемногу</small></li>
+  </ol>
+} @else {
+  <div class="page-head">
+    <div>
+      <h1>Мои экзамены</h1>
+      @if (upcoming(); as next) {
+        <p class="lede">
+          Ближайший — {{ next.title }}, {{ leftLabel(next.examDate) }}.
+        </p>
       }
     </div>
-    <div class="status" role="status">{{ busy() ? 'Обновляем расписание…' : notice() }}</div>
-  </section>
-} @else if (busy()) {
-  <p role="status">Загрузка экзаменов…</p>
-} @else if (!error()) {
-  <section class="panel">
-    <h2>{{ signedIn ? 'Экзаменов пока нет' : 'Готовьтесь вместе' }}</h2>
-    <p>Создайте экзамен и пригласите одногруппников по ссылке или присоединитесь по коду.</p>
-    <p>
-      Соберите вопросы и ответы в карточках. Когда начнётся изучение, в календаре появится план
-      занятий, а в статистике — ваши результаты.
-    </p>
-  </section>
+    <div class="actions">
+      <a pButton routerLink="/join"><i class="pi pi-link" aria-hidden="true"></i> Присоединиться</a>
+      <a pButton class="primary" routerLink="/create">
+        <i class="pi pi-plus" aria-hidden="true"></i> Новый экзамен
+      </a>
+    </div>
+  </div>
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+    <button pButton (click)="load()">Обновить</button>
+  }
+  @if (exams().length) {
+    <section class="panel">
+      <div class="toolbar">
+        <div>
+          <h2>Приоритет подготовки</h2>
+          <p class="hint">Порядок влияет на план занятий. Перетащите экзамен, чтобы изменить его.</p>
+        </div>
+        <button class="soft" type="button" [disabled]="busy()" (click)="reset()">
+          <i class="pi pi-sort-amount-down" aria-hidden="true"></i> Сортировать по дате
+        </button>
+      </div>
+      <div
+        cdkDropList
+        [cdkDropListDisabled]="busy()"
+        (cdkDropListDropped)="move($event.previousIndex, $event.currentIndex)"
+      >
+        @for (exam of exams(); track exam.id; let i = $index) {
+          @let risky = exam.atRisk && exam.stage === 'STUDYING';
+          <div
+            class="exam-row"
+            [class.risky]="risky"
+            cdkDrag
+            cdkDragLockAxis="y"
+            cdkDragPreviewContainer="parent"
+          >
+            <button
+              type="button"
+              class="handle"
+              cdkDragHandle
+              [attr.aria-label]="
+                'Приоритет ' +
+                (i + 1) +
+                '. ' +
+                exam.title +
+                '. Для перемещения используйте стрелки вверх и вниз.'
+              "
+              title="Перетащите или используйте стрелки ↑ и ↓"
+              (keydown.arrowup)="$event.preventDefault(); move(i, i - 1)"
+              (keydown.arrowdown)="$event.preventDefault(); move(i, i + 1)"
+            >
+              <i class="pi pi-bars" aria-hidden="true"></i>
+              <span class="rank">{{ i + 1 }}</span>
+            </button>
+            <a class="row-link" [routerLink]="['/exams', exam.id]">
+              <span class="name">
+                <strong>{{ exam.title }}</strong>
+                @if (risky) {
+                  <small class="risk">
+                    <i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Есть риск не
+                    успеть
+                  </small>
+                }
+              </span>
+              <span class="date">
+                <strong>{{ leftLabel(exam.examDate) }}</strong>
+                <small>{{ exam.examDate | date: 'dd.MM.yyyy' }}</small>
+              </span>
+              <span
+                class="badge"
+                [class.green]="exam.stage === 'STUDYING'"
+                [class.gray]="exam.stage === 'FINISHED'"
+                >{{
+                stages[exam.stage]
+              }}</span>
+              <span class="role">{{ roles[exam.role] }}</span>
+            </a>
+          </div>
+        }
+      </div>
+      <div class="status" role="status">
+        @if (busy()) {
+          Обновляем расписание…
+        } @else if (notice()) {
+          <span (animationend)="notice.set('')">{{ notice() }}</span>
+        }
+      </div>
+    </section>
+  } @else if (busy()) {
+    <p role="status">Загрузка экзаменов…</p>
+  } @else if (!error()) {
+    <section class="panel empty">
+      <h2>Экзаменов пока нет</h2>
+      <p>Создайте экзамен и пригласите одногруппников по ссылке или присоединитесь по коду.</p>
+      <ol class="steps">
+        <li>Создайте экзамен<small>или присоединитесь по коду</small></li>
+        <li>Соберите билеты<small>вопросы и ответы вместе</small></li>
+        <li>Занимайтесь по плану<small>он появится в календаре</small></li>
+      </ol>
+      <div class="actions cta">
+        <a pButton class="primary" routerLink="/create">
+          <i class="pi pi-plus" aria-hidden="true"></i> Новый экзамен
+        </a>
+        <a pButton routerLink="/join">Присоединиться</a>
+      </div>
+    </section>
+  }
 }

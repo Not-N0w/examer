@@ -32,6 +32,7 @@ export class Auth extends RequestState {
   protected login = '';
   protected email = '';
   protected timezone = 'Europe/Moscow';
+  protected remindersEnabled = false;
   protected password = '';
   protected masked = true;
 
@@ -58,14 +59,21 @@ export class Auth extends RequestState {
   protected sendCode() {
     this.run(
       this.auth.requestRegistrationCode(this.login, this.email),
-      () => this.sentAt.set(Date.now()),
+      () => this.sentAt.set(performance.now()),
       codeErrors,
     );
   }
 
   protected confirm(code: string) {
     this.run(
-      this.auth.register(this.login, this.email, this.password, this.timezone, code),
+      this.auth.register(
+        this.login,
+        this.email,
+        this.password,
+        this.timezone,
+        code,
+        this.remindersEnabled,
+      ),
       () => this.openApp(),
       codeErrors,
     );

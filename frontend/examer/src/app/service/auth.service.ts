@@ -16,6 +16,9 @@ export interface Profile {
   login: string;
   email: string;
   emailVerified: boolean;
+  serverTime: string;
+  timeOffsetMs: number;
+  remindersEnabled: boolean;
   timezone: string;
   avatarObjectKey: string | null;
 }
@@ -33,8 +36,27 @@ export class AuthService {
   private readonly current = signal<Profile | null>(null);
   readonly profile = this.current.asReadonly();
   private loading?: Observable<Profile>;
-  private readonly saveProfile = tap<Profile>((profile) => this.current.set(profile));
+  private readonly baseline = signal(0);
   readonly timezone = computed(() => this.profile()?.timezone ?? 'Europe/Moscow');
+  private readonly saveProfile = tap<Profile>((profile) => {
+    this.baseline.set(Date.parse(profile.serverTime) - performance.now());
+    this.current.set(profile);
+  });
+  readonly today = computed(() =>
+    this.profile()
+      ? new Intl.DateTimeFormat('sv-SE', { timeZone: this.timezone() }).format(this.now())
+      : '',
+  );
+
+  readonly studyTime = computed(() => {
+    const profile = this.profile();
+    return profile ? this.today() + '/' + profile.timeOffsetMs + '/' + profile.timezone : '';
+  });
+
+  now() {
+    return this.baseline() + performance.now();
+  }
+
   private readonly dateFormat = computed(
     () =>
       new Intl.DateTimeFormat('ru-RU', {
@@ -60,8 +82,22 @@ export class AuthService {
     return this.http.post<void>('/api/auth/public/register/code', { login, email });
   }
 
-  register(login: string, email: string, password: string, timezone: string, code: string) {
-    return this.authenticate('register', { login, email, password, timezone, code });
+  register(
+    login: string,
+    email: string,
+    password: string,
+    timezone: string,
+    code: string,
+    remindersEnabled: boolean,
+  ) {
+    return this.authenticate('register', {
+      login,
+      email,
+      password,
+      timezone,
+      code,
+      remindersEnabled,
+    });
   }
 
   requestEmailCode() {
@@ -83,14 +119,18 @@ export class AuthService {
     );
   }
 
-  me(): Observable<Profile> {
+  me(refresh = false): Observable<Profile> {
     const profile = this.current();
-    if (profile) return of(profile);
+    if (profile && !refresh) return of(profile);
     return (this.loading ??= this.http.get<Profile>('/api/auth/me').pipe(
       this.saveProfile,
       finalize(() => (this.loading = undefined)),
       shareReplay({ bufferSize: 1, refCount: true }),
     ));
+  }
+
+  updateReminders(enabled: boolean) {
+    return this.http.patch<Profile>('/api/auth/me/reminders', { enabled }).pipe(this.saveProfile);
   }
 
   updateTimezone(timezone: string) {

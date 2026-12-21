@@ -49,5 +49,8 @@ public class ExamDto {
     private boolean atRisk;
 
     @JsonProperty(access = READ_ONLY)
+    private boolean examToday;
+
+    @JsonProperty(access = READ_ONLY)
     private Instant createdAt;
 }

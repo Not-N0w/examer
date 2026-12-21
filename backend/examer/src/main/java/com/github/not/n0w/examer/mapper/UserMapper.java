@@ -9,11 +9,13 @@ import org.mapstruct.Mapping;
 
 @Mapper(config = MappingConfig.class)
 public interface UserMapper {
+    @Mapping(target = "serverTime", expression = "java(user.now())")
     UserDto toDto(User user);
 
     @BeanMapping(ignoreByDefault = true)
     @Mapping(target = "login", source = "request.login")
     @Mapping(target = "email", source = "request.email")
+    @Mapping(target = "remindersEnabled", source = "request.remindersEnabled")
     @Mapping(target = "timezone", source = "request.timezone")
     @Mapping(target = "passwordHash", source = "passwordHash")
     User toEntity(RegisterRequest request, String passwordHash);

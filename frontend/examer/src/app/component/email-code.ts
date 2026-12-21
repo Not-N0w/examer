@@ -83,8 +83,8 @@ export class EmailCode {
   readonly busy = input.required<boolean>();
   readonly verify = output<string>();
   readonly resend = output<void>();
-  private readonly now = toSignal(timer(0, 1000).pipe(map(() => Date.now())), {
-    initialValue: Date.now(),
+  private readonly now = toSignal(timer(0, 1000).pipe(map(() => performance.now())), {
+    initialValue: performance.now(),
   });
   protected readonly seconds = computed(() =>
     Math.max(0, Math.min(60, Math.ceil((this.sentAt() + 60000 - this.now()) / 1000))),

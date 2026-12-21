@@ -1,9 +1,10 @@
 import { CdkDrag, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
 import { switchMap, tap } from 'rxjs';
+import { daysLabel, daysUntil } from '../../component/days';
 import { RequestState } from '../../component/request-state';
 import { AuthService } from '../../service/auth.service';
 import { Exam, ExamService, roles, stages } from '../../service/exam.service';
@@ -15,14 +16,29 @@ import { Exam, ExamService, roles, stages } from '../../service/exam.service';
 })
 export class Home extends RequestState {
   private readonly api = inject(ExamService);
-  protected readonly signedIn = inject(AuthService).signedIn;
+  private readonly auth = inject(AuthService);
+  protected readonly signedIn = this.auth.signedIn;
   protected readonly exams = signal<Exam[]>([]);
   protected readonly stages = stages;
   protected readonly roles = roles;
+  protected readonly upcoming = computed(
+    () =>
+      this.exams()
+        .filter((exam) => exam.stage !== 'FINISHED' && this.daysLeft(exam.examDate) >= 0)
+        .sort((a, b) => a.examDate.localeCompare(b.examDate))[0] ?? null,
+  );
 
   constructor() {
     super();
-    if (this.signedIn) this.load();
+    if (this.signedIn) this.watchStudyTime(() => this.load());
+  }
+
+  protected daysLeft(date: string) {
+    return daysUntil(date, this.auth.today());
+  }
+
+  protected leftLabel(date: string) {
+    return daysLabel(this.daysLeft(date));
   }
 
   protected load() {

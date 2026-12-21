@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Comparator;
@@ -35,21 +36,36 @@ public class StudyDayService {
     public List<StudyDayDto> getCalendar(YearMonth month) {
         Long userId = examAccess.currentUserId();
         LocalDate today = studyDayRepository.getToday(userId);
-        var days = generatePlan(userId, examMemberRepository.findActiveByUserForUpdate(userId), today);
+        var members = examMemberRepository.findActiveByUserForUpdate(userId);
+        return calendar(userId, today, month, members);
+    }
+
+    private List<StudyDayDto> calendar(Long userId, LocalDate today, YearMonth month, List<ExamMember> members) {
+        var days = generatePlan(userId, members, today);
         YearMonth selected = month == null ? YearMonth.from(today) : month;
         LocalDate start = selected.atDay(1);
         LocalDate end = selected.atEndOfMonth();
         for (StudyDay day : studyDayRepository.findByUser_IdAndDayBetween(userId, start, end)) {
+            if (day.getDay().isAfter(today) && day.getStatus() == StudyDay.Status.PLANNED) continue;
             days.put(day.getDay(), new StudyDayDto(day.getDay(), day.getStatus()));
         }
-        for (PlanItem item : planItemRepository.getCalendarItems(userId, start, end)) {
-            days.get(item.getStudyDay().getDay()).add(item);
+        if (!start.isAfter(today)) {
+            for (PlanItem item : planItemRepository.getCalendarItems(userId, start, end.isAfter(today) ? today : end)) {
+                days.get(item.getStudyDay().getDay()).add(item);
+            }
+        }
+        for (var member : members) {
+            var exam = member.getExam();
+            LocalDate date = exam.getExamDate();
+            if (date.isBefore(start) || date.isAfter(end)) continue;
+            days.computeIfAbsent(date, StudyDayDto::new).getExamEvents()
+                    .add(new StudyDayDto.ExamEvent(exam.getId(), exam.getTitle()));
         }
         return List.copyOf(days.subMap(start, true, end, true).values());
     }
 
     @Transactional
-    public void setDayOff(LocalDate date, boolean dayOff) {
+    public List<StudyDayDto> setDayOff(LocalDate date, boolean dayOff) {
         Long userId = examAccess.currentUserId();
         LocalDate today = studyDayRepository.getToday(userId);
         if (date.isBefore(today)) {
@@ -57,11 +73,12 @@ public class StudyDayService {
         }
 
         var members = examMemberRepository.findActiveByUserForUpdate(userId);
+        if (members.stream().anyMatch(m -> m.getExam().getExamDate().equals(date))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Exam day is reserved");
+        }
         StudyDay day = studyDayRepository.findByUser_IdAndDay(userId, date).orElse(null);
         boolean alreadyOff = day != null && day.getStatus() == StudyDay.Status.DAY_OFF;
-        if (alreadyOff == dayOff) {
-            return;
-        }
+        if (alreadyOff == dayOff) return calendar(userId, today, YearMonth.from(date), members);
         if (!dayOff) {
             studyDayRepository.delete(day);
         } else if (day == null) {
@@ -74,7 +91,8 @@ public class StudyDayService {
             planItemRepository.deleteAll(items);
             day.setStatus(StudyDay.Status.DAY_OFF);
         }
-        generatePlan(userId, members, today);
+        studyDayRepository.clearUnstartedFutureDays(userId);
+        return calendar(userId, today, YearMonth.from(date), members);
     }
 
     @Transactional
@@ -97,13 +115,18 @@ public class StudyDayService {
     }
 
     private NavigableMap<LocalDate, StudyDayDto> generatePlan(Long userId, List<ExamMember> members, LocalDate today) {
+        Instant now = members.isEmpty() ? Instant.now() : members.getFirst().getUser().now();
+        return generatePlan(userId, members, today, now);
+    }
+
+    NavigableMap<LocalDate, StudyDayDto> generatePlan(Long userId, List<ExamMember> members, LocalDate today, Instant now) {
         studyDayRepository.markMissed(userId, today);
         StudyDay day = studyDayRepository.findByUser_IdAndDay(userId, today).orElseGet(StudyDay::new);
         boolean closed = day.getStatus() != StudyDay.Status.PLANNED;
         List<PlanItem> items = day.getId() == null ? List.of() : planItemRepository.findAllByStudyDay_Id(day.getId());
 
         orderExams(members);
-        var forecast = planner.forecast(userId, today, members, items, closed);
+        var forecast = planner.forecast(userId, today, members, items, closed, now);
         if (!closed) {
             saveToday(members, today, day, items, forecast.get(today));
         }

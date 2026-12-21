@@ -14,6 +14,12 @@ import java.util.Optional;
 public interface ExamMemberRepository extends CrudRepository<ExamMember, ExamMemberId> {
     Optional<ExamMember> findByIdAndBlockedFalse(ExamMemberId id);
 
+    @Query(value = """
+            select exists (select 1 from exam_member m join exam e on e.id = m.exam_id
+                           where m.user_id = :userId and not m.is_blocked and e.exam_date = user_today(:userId))
+            """, nativeQuery = true)
+    boolean hasExamToday(Long userId);
+
     @Query("""
             select new com.github.not.n0w.examer.model.dto.ExamStatsDto(
                 e.id, e.title, e.examDate, e.stage, count(c.id), count(p.id.cardId),
@@ -24,7 +30,7 @@ public interface ExamMemberRepository extends CrudRepository<ExamMember, ExamMem
             left join Card c on c.exam = e and length(trim(c.answer)) > 0
             left join CardProgress p on p.card = c and p.user = m.user
                 and (p.coef > 0 or p.nextReview is not null)
-            where m.id.userId = :userId and not m.blocked and e.stage <> FILLING
+            where m.id.userId = :userId and not m.blocked
               and (:examId is null or e.id = :examId)
             group by e.id, e.title, e.examDate, e.stage, m.priority, m.atRisk
             order by m.priority, e.examDate, e.id
@@ -52,6 +58,13 @@ public interface ExamMemberRepository extends CrudRepository<ExamMember, ExamMem
             limit 1
             """)
     Optional<ExamMember> findSuccessor(Long examId, Long ownerId);
+
+    @Query("""
+            select m.id.examId from ExamMember m
+            where m.exam.title = :title and not m.blocked and m.id.userId in :ids
+            group by m.id.examId having count(m) = :size
+            """)
+    List<Long> findSharedExams(String title, List<Long> ids, long size);
 
     @Query(value = "select join_exam(:userId, :inviteCode)", nativeQuery = true)
     Long joinExam(Long userId, String inviteCode);
