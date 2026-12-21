@@ -120,10 +120,10 @@ import { RequestState } from './request-state';
     }
     li {
       padding: 16px 18px;
-      border: 1px solid #dfe2e8;
-      border-left: 4px solid #f4c450;
-      border-radius: 12px;
-      background: #fffdf6;
+      border: 1.5px solid #ecd9a0;
+      border-left: 4px solid var(--yellow);
+      border-radius: 4px 12px 12px 4px;
+      background: #fffbea;
     }
     header {
       display: flex;
@@ -131,19 +131,20 @@ import { RequestState } from './request-state';
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      color: #586175;
+      color: var(--muted);
       font-size: 13px;
       font-weight: 650;
     }
     header span {
-      border-radius: 8px;
-      background: #ffedba;
-      color: #704b0c;
-      padding: 3px 9px;
+      border-radius: 99px;
+      background: var(--yellow);
+      color: var(--ink);
+      padding: 2px 10px;
+      font-weight: 800;
     }
     header .accepted {
-      background: #d7f8e1;
-      color: #155131;
+      background: var(--green-soft);
+      color: var(--green-ink);
     }
     p.text {
       margin: 8px 0 0;
@@ -165,8 +166,10 @@ import { RequestState } from './request-state';
       margin-left: auto;
     }
     .placeholder {
-      border: 1px dashed #cdd2db;
-      color: #586175;
+      border: 1.5px dashed var(--line-strong);
+      border-left-width: 1.5px;
+      border-radius: 12px;
+      color: var(--muted);
       text-align: center;
       background: #fafbfd;
     }

@@ -15,22 +15,37 @@ import { Exam, ExamPreview, ExamService, stages } from '../../service/exam.servi
   styles: `
     :host {
       display: block;
-      max-width: 580px;
+      max-width: 600px;
       margin: auto;
     }
     h1 {
-      margin-bottom: 24px;
+      font-size: clamp(28px, 4vw, 36px);
+    }
+    .lede {
+      margin: 8px 0 26px;
     }
     .preview {
+      display: grid;
+      gap: 6px;
+      justify-items: start;
       padding: 18px;
-      border: 2px dashed #cdd1d9;
-      border-radius: 12px;
+      border: 2px dashed var(--line-strong);
+      border-radius: var(--r-md);
+      background: var(--yellow-soft);
     }
     h2 {
-      margin: 12px 0 6px;
+      margin: 4px 0 0;
     }
     p {
       margin: 0;
+    }
+    .preview p {
+      color: var(--muted);
+      font-weight: 650;
+    }
+    button[type='submit'] {
+      min-height: 52px;
+      font-size: 17px;
     }
   `,
 })

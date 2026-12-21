@@ -1,30 +1,59 @@
-<a class="back" routerLink="/">← Мои экзамены</a>
+<a class="back" routerLink="/"><i class="pi pi-arrow-left" aria-hidden="true"></i> Мои экзамены</a>
 
 @if (exam(); as item) {
   @let filling = item.stage === 'FILLING';
   @let editable = item.stage !== 'FINISHED';
   @let owner = item.role === 'OWNER';
   @let moderator = item.role !== 'MEMBER';
+  @let risky = item.atRisk && item.stage === 'STUDYING';
   <section class="summary panel">
     <div class="meta">
-      <span class="badge" [class.gray]="!filling">{{ stages[item.stage] }}</span>
-      <span>{{ item.examDate | date: 'dd.MM.yyyy' }}</span>
-      <span>{{ roles[item.role] }}</span>
-      @if (item.atRisk && item.stage === 'STUDYING') {
-        <span>Есть риск не успеть к экзамену</span>
+      <span
+        class="badge"
+        [class.green]="item.stage === 'STUDYING'"
+        [class.gray]="item.stage === 'FINISHED'"
+        >{{ stages[item.stage] }}</span
+      >
+      <span class="chip">
+        <i class="pi pi-calendar" aria-hidden="true"></i>
+        {{ item.examDate | date: 'dd.MM.yyyy' }}
+        @if (editable) {
+          <small>· {{ leftLabel(item.examDate) }}</small>
+        }
+      </span>
+      <span class="chip"><i class="pi pi-user" aria-hidden="true"></i> {{ roles[item.role] }}</span>
+      @if (risky) {
+        <span class="badge red">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Есть риск не успеть
+        </span>
       }
     </div>
     <h1>{{ item.title }}</h1>
     @if (item.description) {
-      <p class="text">{{ item.description }}</p>
+      <p class="text desc">{{ item.description }}</p>
     }
     @if (owner && filling) {
-      <p>Для начала изучения нужно минимум 10 карточек с ответами.</p>
+      <div class="gate">
+        <div class="gate-text">
+          <strong>{{ answered() }} из {{ needed }} карточек с ответами</strong>
+          <small>Для начала изучения нужно минимум {{ needed }} карточек с ответами.</small>
+        </div>
+        <div
+          class="meter"
+          role="progressbar"
+          aria-label="Карточки с ответами"
+          aria-valuemin="0"
+          [attr.aria-valuemax]="needed"
+          [attr.aria-valuenow]="answered()"
+        >
+          <span [style.width.%]="gate()"></span>
+        </div>
+      </div>
     }
     <div class="actions">
       @if (item.stage === 'STUDYING' && !item.examToday) {
         <a pButton class="primary" [routerLink]="['/exams', item.id, 'session']">
-          <i class="pi pi-play"></i> Занятие на сегодня
+          <i class="pi pi-play" aria-hidden="true"></i> Занятие на сегодня
         </a>
       } @else if (owner && filling) {
         <button pButton class="primary" [disabled]="busy()" (click)="nextStage(item)">
@@ -32,33 +61,37 @@
         </button>
       }
       @if (!filling) {
-        <a class="quiet" [routerLink]="['/exams', item.id, 'stats']">
-          <i class="pi pi-chart-bar"></i> Статистика
+        <a class="soft" [routerLink]="['/exams', item.id, 'stats']">
+          <i class="pi pi-chart-bar" aria-hidden="true"></i> Статистика
         </a>
       }
-      <button class="quiet" [disabled]="busy()" (click)="open('invite')">
-        <i class="pi pi-user-plus"></i> Пригласить
+      <button class="soft" [disabled]="busy()" (click)="open('invite')">
+        <i class="pi pi-user-plus" aria-hidden="true"></i> Пригласить
       </button>
       <button
-        class="quiet more"
+        class="soft icon"
         [disabled]="busy()"
         aria-label="Действия с экзаменом"
         title="Действия с экзаменом"
         (click)="options.toggle($event)"
       >
-        <i class="pi pi-ellipsis-h"></i>
+        <i class="pi pi-ellipsis-h" aria-hidden="true"></i>
       </button>
       <p-popover #options ariaLabel="Действия с экзаменом">
         <div class="menu" (click)="options.hide()">
           @if (owner && editable) {
-            <button (click)="editExam(item)">Изменить экзамен</button>
+            <button (click)="editExam(item)"><i class="pi pi-pencil"></i> Изменить экзамен</button>
             @if (!filling) {
-              <button (click)="nextStage(item)">Завершить экзамен</button>
+              <button (click)="nextStage(item)">
+                <i class="pi pi-flag"></i> Завершить экзамен
+              </button>
             }
           }
-          <button (click)="leave()">Выйти из экзамена</button>
+          <button (click)="leave()"><i class="pi pi-sign-out"></i> Выйти из экзамена</button>
           @if (owner) {
-            <button class="danger" (click)="deleteExam()">Удалить экзамен</button>
+            <button class="danger" (click)="deleteExam()">
+              <i class="pi pi-trash"></i> Удалить экзамен
+            </button>
           }
         </div>
       </p-popover>
@@ -67,31 +100,33 @@
 
   <div class="sections">
     <nav aria-label="Разделы экзамена">
-      <button [attr.aria-pressed]="tab === 'cards'" (click)="tab = 'cards'">
+      <button type="button" [attr.aria-pressed]="tab === 'cards'" (click)="tab = 'cards'">
         Карточки <small>{{ cards().length }}</small>
       </button>
-      <button [attr.aria-pressed]="tab === 'members'" (click)="tab = 'members'">
+      <button type="button" [attr.aria-pressed]="tab === 'members'" (click)="tab = 'members'">
         Участники <small>{{ members().length }}</small>
       </button>
       @if (moderator) {
-        <button [attr.aria-pressed]="tab === 'requests'" (click)="tab = 'requests'">
-          Запросы <small>{{ requests().length }}</small>
+        <button type="button" [attr.aria-pressed]="tab === 'requests'" (click)="tab = 'requests'">
+          Запросы <small [class.alert]="requests().length">{{ requests().length }}</small>
         </button>
       }
     </nav>
     <button
-      class="quiet"
+      class="soft icon"
       title="Обновить"
       aria-label="Обновить"
       [disabled]="busy()"
       (click)="load()"
     >
-      <i class="pi pi-refresh" [class.pi-spin]="busy()"></i>
+      <i class="pi pi-refresh" [class.pi-spin]="busy()" aria-hidden="true"></i>
     </button>
   </div>
 
   @if (notice()) {
-    <p class="notice" role="status">{{ notice() }}</p>
+    <p class="notice" role="status">
+      <i class="pi pi-check-circle" aria-hidden="true"></i> {{ notice() }}
+    </p>
   }
   @if (error() && !action) {
     <p role="alert">{{ error() }}</p>
@@ -100,22 +135,25 @@
   @switch (tab) {
     @case ('cards') {
       <div class="actions files">
-        <input
-          pInputText
-          type="search"
-          aria-label="Поиск по вопросам и ответам"
-          placeholder="Поиск по вопросам и ответам"
-          [ngModel]="search()"
-          (ngModelChange)="search.set($event)"
-        />
+        <div class="search">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input
+            pInputText
+            type="search"
+            aria-label="Поиск по вопросам и ответам"
+            placeholder="Поиск по вопросам и ответам"
+            [ngModel]="search()"
+            (ngModelChange)="search.set($event)"
+          />
+        </div>
         <button
-          class="quiet"
+          class="soft icon"
           aria-label="Скачать билеты"
           title="Скачать билеты (.txt)"
           [disabled]="busy() || !cards().length"
           (click)="download()"
         >
-          <i class="pi pi-download"></i>
+          <i class="pi pi-download" aria-hidden="true"></i>
         </button>
         @if (editable && (filling || moderator)) {
           <input
@@ -127,81 +165,93 @@
           />
           <div class="import">
             <button
-              class="quiet"
+              class="soft"
               [disabled]="busy()"
               (click)="file.click()"
               title="Загрузить вопросы"
             >
-              <i class="pi pi-upload"></i> Импорт
+              <i class="pi pi-upload" aria-hidden="true"></i> Импорт
             </button>
             <button
-              class="quiet info"
+              class="soft icon"
               (click)="open('format')"
               aria-label="Формат файла с вопросами"
               title="Формат файла"
             >
-              <i class="pi pi-info-circle"></i>
+              <i class="pi pi-info-circle" aria-hidden="true"></i>
             </button>
           </div>
           <button pButton class="primary" [disabled]="busy()" (click)="open('card')">
-            <i class="pi pi-plus"></i> Карточка
+            <i class="pi pi-plus" aria-hidden="true"></i> Карточка
           </button>
         }
       </div>
       @for (card of results(); track card.id; let i = $index) {
-        @let open = expanded().has(card.id);
-        <article class="question">
+        @let isOpen = expanded().has(card.id);
+        <article class="question card" [class.open]="isOpen">
           <h2>
             <button
               type="button"
               class="question-toggle"
-              [attr.aria-expanded]="open"
+              [attr.aria-expanded]="isOpen"
               [attr.aria-controls]="'answer-' + card.id"
               (click)="toggleCard(card.id)"
             >
               <span class="number">{{ i + 1 }}</span>
-              <span>{{ card.question }}</span>
+              <span class="q">{{ card.question }}</span>
+              @if (!card.answer) {
+                <span class="badge gray">Нет ответа</span>
+              }
               <i class="pi pi-chevron-down" aria-hidden="true"></i>
             </button>
           </h2>
-          <div class="answer" [id]="'answer-' + card.id" [hidden]="!open">
-            @if (open) {
-              <small
-                >{{ card.minutesToLearn }} мин
+          <div class="answer" [id]="'answer-' + card.id" [hidden]="!isOpen">
+            @if (isOpen) {
+              <small class="facts">
+                <i class="pi pi-clock" aria-hidden="true"></i> {{ card.minutesToLearn }} мин на
+                изучение
                 @if (card.fixed) {
-                  · Исправлено
+                  <span class="badge green">Исправлено</span>
                 }
               </small>
-              <p class="text">{{ card.answer || 'Ответ пока не добавлен.' }}</p>
+              <p class="text reply" [class.none]="!card.answer">
+                {{ card.answer || 'Ответ пока не добавлен.' }}
+              </p>
               <div class="actions">
                 <a class="soft" [routerLink]="['/exams', item.id, 'cards', card.id]"
-                  >Открыть карточку <i class="pi pi-arrow-right"></i
+                  >Открыть карточку <i class="pi pi-arrow-right" aria-hidden="true"></i
                 ></a>
                 @if (editable) {
                   @if (filling && !card.answer) {
-                    <button class="quiet" [disabled]="busy()" (click)="open('answer', card)">
+                    <button class="soft" [disabled]="busy()" (click)="open('answer', card)">
                       Добавить ответ
                     </button>
                   }
                   @if (moderator) {
                     <button
-                      class="quiet more"
+                      class="soft icon more"
                       aria-label="Действия с карточкой"
                       title="Действия с карточкой"
                       [disabled]="busy()"
                       (click)="cardMenu.toggle($event)"
                     >
-                      <i class="pi pi-ellipsis-h"></i>
+                      <i class="pi pi-ellipsis-h" aria-hidden="true"></i>
                     </button>
                     <p-popover #cardMenu ariaLabel="Действия с карточкой">
                       <div class="menu" (click)="cardMenu.hide()">
-                        <button (click)="open('card', card)">Изменить</button>
-                        <button (click)="open('request', card)">Предложить правку</button>
-                        <button class="danger" (click)="remove(card)">Удалить</button>
+                        <button (click)="open('card', card)">
+                          <i class="pi pi-pencil"></i> Изменить
+                        </button>
+                        <button (click)="open('request', card)">
+                          <i class="pi pi-send"></i> Предложить правку
+                        </button>
+                        <button class="danger" (click)="remove(card)">
+                          <i class="pi pi-trash"></i> Удалить
+                        </button>
                       </div>
                     </p-popover>
                   } @else {
-                    <button class="quiet" [disabled]="busy()" (click)="open('request', card)">
+                    <button class="soft" [disabled]="busy()" (click)="open('request', card)">
                       Предложить правку
                     </button>
                   }
@@ -217,29 +267,37 @@
           </div>
         </article>
       } @empty {
-        <p>{{ search().trim() ? 'Ничего не найдено.' : 'Карточек пока нет.' }}</p>
+        <div class="card empty-list">
+          <strong>{{ search().trim() ? 'Ничего не найдено.' : 'Карточек пока нет.' }}</strong>
+          @if (!search().trim() && editable && (filling || moderator)) {
+            <p>Добавьте первую карточку или загрузите вопросы из файла.</p>
+          }
+        </div>
       }
     }
     @case ('members') {
-      <section class="panel">
+      <section class="panel members">
         <h2>Участники экзамена</h2>
         @for (member of members(); track member.userId) {
           <div class="member">
-            <div class="actions">
+            <div class="who">
               <app-avatar
                 [login]="member.login"
                 [avatarKey]="member.avatarObjectKey"
                 [url]="'/api/exams/' + item.id + '/members/' + member.userId + '/avatar'"
               />
-              <strong>{{ member.login }} · {{ roles[member.role] }}</strong>
+              <strong>{{ member.login }}</strong>
+              <span class="badge" [class.gray]="member.role === 'MEMBER'">{{
+                roles[member.role]
+              }}</span>
+              @if (member.blocked) {
+                <span class="badge red">Заблокирован</span>
+              }
             </div>
-            @if (member.blocked) {
-              <span class="badge">Заблокирован</span>
-            }
             @if (owner && member.role !== 'OWNER') {
               <div class="actions">
                 @if (!member.blocked || member.role === 'MODERATOR') {
-                  <button pButton [disabled]="busy()" (click)="manage(member, 'moderator')">
+                  <button class="soft" [disabled]="busy()" (click)="manage(member, 'moderator')">
                     {{
                       member.role === 'MODERATOR'
                         ? 'Снять права модератора'
@@ -247,7 +305,12 @@
                     }}
                   </button>
                 }
-                <button pButton [disabled]="busy()" (click)="manage(member, 'block')">
+                <button
+                  class="soft"
+                  [class.danger]="!member.blocked"
+                  [disabled]="busy()"
+                  (click)="manage(member, 'block')"
+                >
                   {{ member.blocked ? 'Разблокировать' : 'Заблокировать' }}
                 </button>
               </div>
@@ -259,22 +322,26 @@
     @case ('requests') {
       @for (request of requests(); track request.id) {
         @let card = cardsById().get(request.cardId);
-        <article class="panel">
+        @let replacement = request.originalAnswer != null;
+        @let stale = replacement && request.originalAnswer !== (card?.answer ?? '');
+        <article class="request card">
           <h2>{{ card?.question || 'Карточка №' + request.cardId }}</h2>
-          @let replacement = request.originalAnswer != null;
-          @let stale = replacement && request.originalAnswer !== (card?.answer ?? '');
-          <p><strong>Текущий ответ</strong></p>
-          <p class="text">{{ card?.answer || 'Ответ пока не добавлен.' }}</p>
-          <div class="proposal">
-            <strong
-              >{{ replacement ? 'Новая версия от' : 'Дополнение от' }}
-              {{ authors().get(request.authorId) ?? 'Бывший участник' }}</strong
-            >
-            <p class="text">{{ request.newAnswer }}</p>
-            @if (stale) {
-              <p role="alert">Ответ изменился после отправки правки. Принять её уже нельзя.</p>
-            }
+          <div class="versions">
+            <div class="current">
+              <strong>Текущий ответ</strong>
+              <p class="text">{{ card?.answer || 'Ответ пока не добавлен.' }}</p>
+            </div>
+            <div class="proposal">
+              <strong
+                >{{ replacement ? 'Новая версия от' : 'Дополнение от' }}
+                {{ authors().get(request.authorId) ?? 'Бывший участник' }}</strong
+              >
+              <p class="text">{{ request.newAnswer }}</p>
+            </div>
           </div>
+          @if (stale) {
+            <p role="alert">Ответ изменился после отправки правки. Принять её уже нельзя.</p>
+          }
           <div class="actions">
             @if (editable && !stale) {
               <button
@@ -283,7 +350,7 @@
                 [disabled]="busy()"
                 (click)="review(request, 'apply')"
               >
-                <i class="pi pi-check"></i> Принять
+                <i class="pi pi-check" aria-hidden="true"></i> Принять
               </button>
             }
             <button pButton [disabled]="busy()" (click)="review(request, 'reject')">

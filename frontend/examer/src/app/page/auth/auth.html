@@ -19,6 +19,8 @@
   </a>
 </nav>
 
+<h1>{{ register ? 'Создать аккаунт' : 'С возвращением' }}</h1>
+
 <form (ngSubmit)="submit()" (input)="error.set('')" ngNativeValidate>
   @if (next.startsWith('/join/')) {
     <span>После {{ register ? 'регистрации' : 'входа' }} откроется приглашение на экзамен.</span>
@@ -94,7 +96,7 @@
   }
 
   <footer>
-    <button pButton type="submit" [disabled]="busy()">
+    <button pButton type="submit" class="submit" [disabled]="busy()">
       {{ busy() ? 'Подождите…' : register ? 'Зарегистрироваться' : 'Войти' }}
       <i class="pi pi-arrow-right" aria-hidden="true"></i>
     </button>

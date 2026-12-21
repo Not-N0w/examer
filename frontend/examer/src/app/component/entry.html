@@ -1,6 +1,10 @@
 <main>
-  <a class="brand" routerLink="/"> Examer </a>
+  <a class="brand" routerLink="/" aria-label="Examer — на главную">
+    <span class="mark" aria-hidden="true">E</span>
+    <span>Examer</span>
+  </a>
   <section>
     <router-outlet />
   </section>
+  <p class="tagline">Карточки, план занятий и статистика для подготовки к экзаменам</p>
 </main>

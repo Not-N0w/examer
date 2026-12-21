@@ -16,38 +16,77 @@ import { ButtonDirective } from 'primeng/button';
           <i class="pi pi-times"></i>
         </button>
       </header>
-      <ng-content />
-      @if (error()) {
-        <p role="alert">{{ error() }}</p>
-      }
+      <div class="body">
+        <ng-content />
+        @if (error()) {
+          <p role="alert">{{ error() }}</p>
+        }
+      </div>
     </dialog>
   `,
   styles: `
     dialog {
-      width: min(520px, 100% - 32px);
+      width: min(540px, 100% - 32px);
       max-height: 90dvh;
+      padding: 0;
+      overflow: auto;
       overflow-wrap: anywhere;
       overscroll-behavior: contain;
+      opacity: 1;
+      transform: none;
+      transition:
+        opacity 160ms,
+        transform 160ms,
+        overlay 160ms allow-discrete,
+        display 160ms allow-discrete;
+    }
+    @starting-style {
+      dialog[open] {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+      }
     }
     dialog::backdrop {
-      background: #20232b66;
+      background: color-mix(in srgb, var(--ink) 55%, transparent);
+      backdrop-filter: blur(2px);
     }
     header {
+      position: sticky;
+      top: 0;
+      z-index: 1;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      margin-bottom: 20px;
+      padding: 18px clamp(18px, 3vw, 26px);
+      background: var(--yellow-soft);
+      border-bottom: 2px solid var(--ink);
     }
-    button {
-      background: transparent;
-      border: none;
-      border-radius: 8px;
-      padding: 8px;
+    .body {
+      display: block;
+      padding: clamp(18px, 3vw, 26px);
+    }
+    h2 {
+      margin: 0;
+      font-size: 21px;
+    }
+    header button {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      background: var(--surface);
+      border: 1.5px solid var(--ink);
+      border-radius: 10px;
       color: inherit;
     }
-    button:hover {
-      background: #eef0f4;
+    header button:hover:not(:disabled) {
+      background: var(--sunken);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      dialog {
+        transition: none;
+      }
     }
   `,
 })

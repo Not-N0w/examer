@@ -58,7 +58,7 @@ import { InputMask } from 'primeng/inputmask';
       color: var(--ink);
     }
     .field button:hover {
-      background: #e9edf3;
+      background: var(--sunken);
     }
     p-datepicker {
       display: block;

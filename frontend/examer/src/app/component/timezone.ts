@@ -50,15 +50,15 @@ const cities: Record<string, string> = {
       gap: 8px;
     }
     label {
-      font-size: 17px;
-      font-weight: 800;
+      font-size: 16px;
+      font-weight: 750;
     }
     p-select {
       min-width: 0;
       width: 100%;
       border: 2px solid var(--ink);
-      border-radius: 12px;
-      background: #fafbfd;
+      border-radius: 13px;
+      background: #fbfbfd;
       padding: 4px;
     }
     button {

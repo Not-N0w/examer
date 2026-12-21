@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../service/auth.service';
 import { CardNotes } from '../../component/card-notes';
 import { Avatar } from '../../component/avatar';
+import { daysLabel, daysUntil } from '../../component/days';
 import { Confirmation, Modal } from '../../component/modal';
 import { ExamDate } from '../../component/exam-date';
 import { RequestState } from '../../component/request-state';
@@ -67,6 +68,11 @@ export class ExamPage extends RequestState {
         card.question.toLowerCase().includes(term) || card.answer?.toLowerCase().includes(term),
     );
   });
+  protected readonly answered = computed(() => this.cards().filter((card) => !!card.answer).length);
+  protected readonly needed = 10;
+  protected readonly gate = computed(() =>
+    Math.min(100, Math.round((this.answered() / this.needed) * 100)),
+  );
   protected readonly cardsById = computed(
     () => new Map(this.cards().map((card) => [card.id, card])),
   );
@@ -124,6 +130,10 @@ export class ExamPage extends RequestState {
 
   private localDay() {
     return new Intl.DateTimeFormat('sv-SE', { timeZone: this.auth.timezone() }).format(new Date());
+  }
+
+  protected leftLabel(date: string) {
+    return daysLabel(daysUntil(date, this.auth.timezone()));
   }
 
   protected toggleCard(id: number) {

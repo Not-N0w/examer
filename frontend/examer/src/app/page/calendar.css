@@ -1,81 +1,359 @@
-p-datepicker {
-  width: min(185px, 42vw);
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  align-items: start;
+  gap: 24px;
 }
 
+.toolbar {
+  margin-bottom: 18px;
+}
+
+.nav {
+  gap: 8px;
+}
+
+p-datepicker {
+  width: min(190px, 42vw);
+}
+
+.loading {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+
+/* Month grid */
 .month {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 5px;
-  margin-bottom: 24px;
+  gap: 6px;
   text-align: center;
 }
 
+.month > strong {
+  padding-bottom: 4px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 750;
+}
+
 .month button {
-  min-height: 64px;
-  padding: 3px;
-  border: 1px solid #bec5d0;
-  border-radius: 9px;
-  background: white;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-height: 92px;
+  padding: 8px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  transition:
+    border-color 120ms,
+    background 120ms;
+}
+
+.month button:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+
+.month .num {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding-inline: 4px;
+  border-radius: 8px;
   font-weight: 800;
 }
 
-.month .today {
-  border: 2px solid var(--ink);
+.month .today .num {
+  background: var(--yellow);
+  border: 1.5px solid var(--ink);
 }
+
 .month .off {
-  background: #ffe4a0;
+  background: var(--yellow-soft);
+  border-color: #ecd38a;
 }
+
 .month .exam {
-  background: #d7f8e1;
-  color: #155131;
-  border-color: #3a9060;
+  background: var(--green-soft);
+  border-color: #7fcf9f;
+  color: var(--green-ink);
 }
-.month .exam small:first-of-type {
-  font-weight: 800;
+
+.month .missed .num::after {
+  content: '';
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--red);
 }
-.month .title {
+
+.month .done .num::after {
+  content: '\e909';
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  font: 12px primeicons;
+  color: var(--green-ink);
+}
+
+.month .chosen {
+  border-color: var(--ink);
+  border-width: 2px;
+  box-shadow: var(--hard-sm);
+}
+
+.month small {
+  display: block;
+  max-width: 100%;
+  color: inherit;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.tag {
+  padding: 1px 5px;
+  font-size: 12px !important;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 750;
+}
+
+.exam .tag {
+  background: var(--green);
+  color: var(--ink);
+}
+
+.off .tag {
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.title {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  font-weight: 700;
 }
-.month .chosen {
-  background: var(--accent);
-  color: white;
+
+.dot {
+  display: none;
 }
-.month small {
-  display: block;
-  color: inherit;
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 650;
 }
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sw {
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 5px;
+}
+
+.sw.today {
+  background: var(--yellow);
+  border-color: var(--ink);
+}
+
+.sw.exam {
+  background: var(--green-soft);
+  border-color: #7fcf9f;
+}
+
+.sw.off {
+  background: var(--yellow-soft);
+  border-color: #ecd38a;
+}
+
+.sw.plan {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+/* Selected day */
+.day {
+  position: sticky;
+  top: 86px;
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-lg);
+}
+
+.day-head {
+  display: grid;
+  gap: 10px;
+}
+
+.date::first-letter {
+  text-transform: uppercase;
+}
+
+.wide {
+  width: 100%;
+}
+
+.sum {
+  display: grid;
+  grid-template-columns: 1fr 0.8fr 1.4fr;
+  gap: 8px;
+  margin: 0;
+}
+
+.sum div {
+  padding: 10px 8px 10px 10px;
+  border-radius: 11px;
+  background: var(--sunken);
+}
+
+.sum dt {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: -0.01em;
+  font-weight: 650;
+}
+
+.sum dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
 .item {
-  border-top: 1px solid #d5d8de;
-  padding: 6px 0;
-  justify-content: space-between;
+  display: grid;
+  gap: 10px;
+  padding: 12px 12px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-md);
 }
 
 .item .row-link {
-  flex: 1 1 290px;
+  padding: 0;
 }
+
+.item .row-link:hover {
+  background: transparent;
+}
+
+.item .row-link::after {
+  display: none;
+}
+
 .item small {
   display: block;
-  margin-top: 4px;
+  margin-top: 3px;
+  font-weight: 500;
+}
+
+.item > .badge,
+.item > a[pButton] {
+  justify-self: start;
+}
+
+.event {
+  border: 1.5px solid var(--line);
+}
+
+.none {
+  margin: 0;
+  color: var(--muted);
+}
+
+@media (max-width: 980px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .day {
+    position: static;
+  }
 }
 
 @media (max-width: 600px) {
-  .panel {
-    padding: 12px;
+  .month-panel {
+    padding: 14px 10px;
   }
+
   .month {
-    gap: 2px;
+    gap: 3px;
   }
+
   .month button {
-    padding: 0;
-    font-size: 14px;
+    align-items: center;
+    min-height: 52px;
+    padding: 4px 0 6px;
+    border-radius: 9px;
   }
-  .month small {
-    font-size: 10px;
-    overflow-wrap: anywhere;
-  }
+
+  .month .tag,
   .month .title {
     display: none;
+  }
+
+  .dot {
+    display: block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .exam .dot {
+    background: var(--green-ink);
+  }
+
+  .off .dot {
+    background: #c99a1d;
+  }
+
+  .month .missed .num::after {
+    top: 3px;
+    right: 3px;
+    width: 6px;
+    height: 6px;
+  }
+
+  .month .done .num::after {
+    top: 2px;
+    right: 2px;
+    font-size: 9px;
+  }
+
+  .toolbar {
+    gap: 8px;
+  }
+
+  .nav {
+    gap: 6px;
+  }
+
+  p-datepicker {
+    width: 124px;
   }
 }

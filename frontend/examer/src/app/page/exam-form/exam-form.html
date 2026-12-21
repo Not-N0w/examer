@@ -1,6 +1,13 @@
-<a class="back" routerLink="/"><i class="pi pi-arrow-left"></i> Мои экзамены</a>
+<a class="back" routerLink="/"><i class="pi pi-arrow-left" aria-hidden="true"></i> Мои экзамены</a>
 <section class="panel">
   <h1>{{ creating ? 'Новый экзамен' : 'Присоединиться' }}</h1>
+  <p class="lede">
+    {{
+      creating
+        ? 'После создания вы получите ссылку и код, чтобы пригласить одногруппников.'
+        : 'Вставьте ссылку или код, который прислал владелец экзамена.'
+    }}
+  </p>
   <form (ngSubmit)="submit()" (input)="error.set('')" ngNativeValidate>
     @if (creating) {
       <label
@@ -43,7 +50,7 @@
         <div class="preview">
           <span class="badge">{{ stages[exam.stage] }}</span>
           <h2>{{ exam.title }}</h2>
-          <p>Дата экзамена · {{ exam.examDate | date: 'dd.MM.yyyy' }}</p>
+          <p><i class="pi pi-calendar" aria-hidden="true"></i> {{ exam.examDate | date: 'dd.MM.yyyy' }}</p>
         </div>
       }
     }
@@ -60,7 +67,7 @@
               ? 'Присоединиться'
               : 'Проверить приглашение'
       }}
-      <i class="pi pi-arrow-right"></i>
+      <i class="pi pi-arrow-right" aria-hidden="true"></i>
     </button>
   </form>
 </section>

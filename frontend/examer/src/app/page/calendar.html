@@ -1,94 +1,147 @@
-<div class="toolbar">
-  <h1>Календарь</h1>
-  <a class="soft" routerLink="/"><i class="pi pi-arrow-left"></i> К экзаменам</a>
-</div>
-<section class="panel">
-  <div class="toolbar">
-    <div class="actions">
-      <button pButton aria-label="Предыдущий месяц" [disabled]="busy()" (click)="move(-1)">
-        ←
-      </button>
-      <p-datepicker
-        view="month"
-        dateFormat="MM yy"
-        ariaLabel="Месяц"
-        [readonlyInput]="true"
-        [ngModel]="monthDate"
-        (onSelect)="pickMonth($event)"
-        [disabled]="busy()"
-      />
-      <button pButton aria-label="Следующий месяц" [disabled]="busy()" (click)="move(1)">→</button>
-    </div>
-    <button pButton [disabled]="busy()" (click)="selected = today; load(today.slice(0, 7))">
-      Сегодня
-    </button>
+<div class="page-head">
+  <div>
+    <h1>Календарь</h1>
+    <p class="lede">План занятий и даты экзаменов. Часовой пояс — {{ timezone }}.</p>
   </div>
-  <p>
-    <small>Часовой пояс — {{ timezone }}</small>
-  </p>
-  @if (error()) {
-    <p role="alert">{{ error() }}</p>
-  }
-  @if (busy()) {
-    <p role="status">Обновляем план…</p>
-  }
-  @if (days().length) {
-    <div class="month">
-      @for (label of weekdays; track label) {
-        <strong>{{ label }}</strong>
-      }
-      @for (d of days(); track d.day; let i = $index) {
+</div>
+<div class="layout">
+  <section class="panel month-panel">
+    <div class="toolbar">
+      <div class="actions nav">
         <button
-          [style.grid-column-start]="i === 0 ? offset + 1 : null"
-          [class.chosen]="d.day === selected"
-          [class.today]="d.day === today"
-          [class.off]="d.status === 'DAY_OFF'"
-          [class.exam]="d.examEvents.length > 0"
+          class="soft icon"
+          type="button"
+          aria-label="Предыдущий месяц"
           [disabled]="busy()"
-          [attr.aria-pressed]="d.day === selected"
-          (click)="selected = d.day"
+          (click)="move(-1)"
         >
-          {{ i + 1 }}
-          @if (d.examEvents.length) {
-            <small>Экзамен</small>
-            @for (event of d.examEvents; track event.examId) {
-              <small class="title">{{ event.title }}</small>
-            }
-          } @else if (d.status === 'DAY_OFF') {
-            <small>Выходной</small>
-          } @else if (d.minutes) {
-            <small>{{ d.minutes }} мин</small>
-          }
+          <i class="pi pi-chevron-left" aria-hidden="true"></i>
         </button>
-      }
+        <p-datepicker
+          view="month"
+          dateFormat="MM yy"
+          ariaLabel="Месяц"
+          [readonlyInput]="true"
+          [ngModel]="monthDate"
+          (onSelect)="pickMonth($event)"
+          [disabled]="busy()"
+        />
+        <button
+          class="soft icon"
+          type="button"
+          aria-label="Следующий месяц"
+          [disabled]="busy()"
+          (click)="move(1)"
+        >
+          <i class="pi pi-chevron-right" aria-hidden="true"></i>
+        </button>
+      </div>
+      <button
+        class="soft"
+        type="button"
+        [disabled]="busy()"
+        (click)="selected = today; load(today.slice(0, 7))"
+      >
+        Сегодня
+      </button>
     </div>
-    @if (selectedDay; as day) {
-      <div class="toolbar">
-        <h2>{{ day.day | date: 'dd.MM.yyyy' }}</h2>
-        @if (day.examEvents.length) {
-          <span class="badge">{{ day.examEvents.length === 1 ? 'Экзамен' : 'Экзамены' }}</span>
-        } @else if (day.status !== 'PLANNED' || day.exams.length) {
-          <span class="badge">{{ statuses[day.status] }}</span>
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    }
+    @if (busy()) {
+      <p role="status" class="loading">Обновляем план…</p>
+    }
+    @if (days().length) {
+      <div class="month">
+        @for (label of weekdays; track label) {
+          <strong>{{ label }}</strong>
         }
-        @if (canChange(day)) {
-          <button pButton [disabled]="busy()" (click)="change(day)">
-            {{ day.status === 'DAY_OFF' ? 'Отменить выходной' : 'Сделать выходным' }}
+        @for (d of days(); track d.day; let i = $index) {
+          <button
+            type="button"
+            [style.grid-column-start]="i === 0 ? offset + 1 : null"
+            [class.chosen]="d.day === selected"
+            [class.today]="d.day === today"
+            [class.off]="d.status === 'DAY_OFF'"
+            [class.exam]="d.examEvents.length > 0"
+            [class.done]="d.status === 'DONE'"
+            [class.missed]="d.status === 'MISSED'"
+            [disabled]="busy()"
+            [attr.aria-pressed]="d.day === selected"
+            (click)="selected = d.day"
+          >
+            <span class="num">{{ i + 1 }}</span>
+            @if (d.examEvents.length) {
+              <small class="tag">Экзамен</small>
+              @for (event of d.examEvents; track event.examId) {
+                <small class="title">{{ event.title }}</small>
+              }
+            } @else if (d.status === 'DAY_OFF') {
+              <small class="tag">Выходной</small>
+            } @else if (d.minutes) {
+              <small class="tag">{{ d.minutes }} мин</small>
+            }
+            @if (d.examEvents.length || d.status === 'DAY_OFF' || d.minutes) {
+              <i class="dot" aria-hidden="true"></i>
+            }
           </button>
         }
       </div>
+      <ul class="legend" aria-label="Обозначения">
+        <li><i class="sw today"></i> Сегодня</li>
+        <li><i class="sw exam"></i> Экзамен</li>
+        <li><i class="sw off"></i> Выходной</li>
+        <li><i class="sw plan"></i> Есть занятия</li>
+      </ul>
+    }
+  </section>
+
+  @if (days().length && selectedDay; as day) {
+    <aside class="day card" aria-label="Выбранный день">
+      <div class="day-head">
+        <h2 class="date">{{ longDate(day.day) }}</h2>
+        <div class="actions">
+          @if (day.day === today) {
+            <span class="badge blue">Сегодня</span>
+          }
+          @if (day.examEvents.length) {
+            <span class="badge green">{{ day.examEvents.length === 1 ? 'Экзамен' : 'Экзамены' }}</span>
+          } @else if (day.status !== 'PLANNED' || day.exams.length) {
+            <span class="badge" [class.gray]="day.status === 'DONE'" [class.red]="day.status === 'MISSED'">{{
+              statuses[day.status]
+            }}</span>
+          }
+        </div>
+      </div>
+      @if (canChange(day)) {
+        <button class="soft wide" type="button" [disabled]="busy()" (click)="change(day)">
+          <i class="pi pi-moon" aria-hidden="true"></i>
+          {{ day.status === 'DAY_OFF' ? 'Отменить выходной' : 'Сделать выходным' }}
+        </button>
+      }
       @if (day.examEvents.length) {
         @for (event of day.examEvents; track event.examId) {
-          <a class="row-link" [routerLink]="['/exams', event.examId]">
+          <a class="row-link event" [routerLink]="['/exams', event.examId]">
             <i class="pi pi-calendar" aria-hidden="true"></i>{{ event.title }}
           </a>
         }
       } @else if (day.exams.length) {
-        <p>
-          Всего {{ day.minutes }} мин · Новых — {{ day.newCards }} · На повторение —
-          {{ day.reviewCards }}
-        </p>
+        <dl class="sum">
+          <div>
+            <dt>Всего</dt>
+            <dd>{{ day.minutes }} мин</dd>
+          </div>
+          <div>
+            <dt>Новых</dt>
+            <dd>{{ day.newCards }}</dd>
+          </div>
+          <div>
+            <dt>Повторение</dt>
+            <dd>{{ day.reviewCards }}</dd>
+          </div>
+        </dl>
         @for (exam of day.exams; track exam.examId) {
-          <div class="item actions">
+          <div class="item">
             <a class="row-link" [routerLink]="['/exams', exam.examId]">
               <span
                 >{{ exam.title }}
@@ -99,21 +152,21 @@
               >
             </a>
             @if (exam.done) {
-              <strong>Выполнено</strong>
+              <span class="badge green"><i class="pi pi-check" aria-hidden="true"></i> Выполнено</span>
             } @else if (day.day < today) {
-              <strong>Пропущено</strong>
+              <span class="badge red">Пропущено</span>
             } @else if (day.day === today) {
               <a pButton class="primary" [routerLink]="['/exams', exam.examId, 'session']">{{
                 exam.started ? 'Продолжить' : 'Начать занятие'
               }}</a>
             } @else {
-              <strong>В плане</strong>
+              <span class="badge gray">В плане</span>
             }
           </div>
         }
       } @else {
-        <p>Занятий нет.</p>
+        <p class="none">Занятий нет.</p>
       }
-    }
+    </aside>
   }
-</section>
+</div>

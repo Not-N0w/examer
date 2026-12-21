@@ -1,39 +1,72 @@
 nav {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  margin-bottom: 30px;
+  gap: 4px;
+  margin-bottom: 26px;
+  padding: 4px;
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  background: var(--sunken);
 }
 
 nav a {
-  font-size: 17px;
-  text-decoration: none;
-  padding-inline: 5px;
+  min-height: 44px;
+  padding-inline: 8px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+  font-size: 16px;
+}
+
+nav a:hover:not(.active) {
+  background: #e7e9f0;
 }
 
 nav a.active {
-  color: white;
-  background: var(--accent);
-  box-shadow: 3px 3px var(--ink);
+  border-color: var(--ink);
+  background: var(--yellow);
+  color: var(--ink);
+  box-shadow: var(--hard-sm);
+}
+
+nav a.active:hover:not(:disabled) {
+  background: var(--yellow);
+}
+
+h1 {
+  margin: 0 0 22px;
+  font-size: clamp(26px, 6vw, 30px);
+  text-align: left;
 }
 
 form {
   display: grid;
-  gap: 21px;
+  gap: 20px;
+}
+
+form > span {
+  padding: 11px 14px;
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  background: var(--yellow-soft);
+  font-size: 15px;
+  font-weight: 650;
 }
 
 label {
   display: block;
   margin-bottom: 8px;
-  font-size: 17px;
-  font-weight: 800;
+  font-size: 16px;
+  font-weight: 750;
 }
 
 .field {
   position: relative;
   display: flex;
   align-items: center;
-  color: #565e6e;
+  color: var(--muted);
 }
 
 .field > i {
@@ -43,24 +76,28 @@ label {
 }
 
 .pi {
-  font-size: 18px;
+  font-size: 17px;
 }
 
 input {
   width: 100%;
   min-width: 0;
   height: 54px;
-  padding-inline: 49px 14px;
-  background: #fafbfd;
+  padding-inline: 48px 14px;
+  background: #fbfbfd;
   border: 2px solid var(--ink);
-  border-radius: 12px;
+  border-radius: 13px;
   color: var(--ink);
   font-weight: 600;
   box-shadow: none;
 }
 
 input::placeholder {
-  color: #717784;
+  color: #707789;
+}
+
+.field:focus-within > i {
+  color: var(--accent);
 }
 
 .reveal {
@@ -80,21 +117,31 @@ input::placeholder {
 
 [role='alert'] {
   margin: 16px 0 0;
-  color: #b51a36;
+  padding: 11px 14px;
+  border: 1.5px solid var(--red-ink);
+  border-radius: 12px;
+  background: var(--red-soft);
+  color: var(--red-ink);
   font-weight: 700;
 }
 
 footer {
-  border-top: 2px dashed #d1d4db;
-  padding-top: 23px;
-  margin-top: 4px;
+  margin-top: 6px;
+}
+
+.submit {
+  width: 100%;
+  min-height: 56px;
+  background: var(--green);
+  box-shadow: var(--hard);
+  font-size: 18px;
+}
+
+.submit:hover:not(:disabled) {
+  background: #4fd67c;
 }
 
 @media (max-width: 440px) {
-  nav {
-    gap: 9px;
-  }
-
   nav a {
     font-size: 15px;
     gap: 6px;

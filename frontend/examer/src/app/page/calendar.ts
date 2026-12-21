@@ -1,4 +1,4 @@
-import { DatePipe, formatDate } from '@angular/common';
+import { formatDate } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { interval } from 'rxjs';
@@ -11,7 +11,7 @@ import { AuthService } from '../service/auth.service';
 import { StudyDay, StudyService } from '../service/study.service';
 
 @Component({
-  imports: [RouterLink, DatePipe, FormsModule, DatePicker, ButtonDirective],
+  imports: [RouterLink, FormsModule, DatePicker, ButtonDirective],
   templateUrl: './calendar.html',
   styleUrl: './calendar.css',
 })
@@ -90,6 +90,16 @@ export class Calendar extends RequestState {
         );
       }),
     );
+  }
+
+  private readonly longFormat = new Intl.DateTimeFormat('ru-RU', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+
+  protected longDate(day: string) {
+    return this.longFormat.format(new Date(day + 'T12:00:00'));
   }
 
   protected get selectedDay() {
