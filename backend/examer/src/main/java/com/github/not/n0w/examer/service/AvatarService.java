@@ -7,6 +7,7 @@ import com.github.not.n0w.examer.model.entity.User;
 import com.github.not.n0w.examer.repository.ExamMemberRepository;
 import com.github.not.n0w.examer.repository.UserRepository;
 import io.minio.GetObjectArgs;
+import io.minio.MakeBucketArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
 import io.minio.RemoveObjectArgs;
@@ -48,13 +49,31 @@ public class AvatarService {
         byte[] image = png(file);
         String key = UUID.randomUUID() + ".png";
         try {
-            minio.putObject(PutObjectArgs.builder().bucket(BUCKET).object(key)
-                    .stream(new ByteArrayInputStream(image), image.length, -1)
-                    .contentType("image/png").build());
+            try {
+                putAvatar(key, image);
+            } catch (ErrorResponseException e) {
+                if (!"NoSuchBucket".equals(e.errorResponse().code())) throw e;
+                createBucket();
+                putAvatar(key, image);
+            }
         } catch (Exception e) {
             throw unavailable(e);
         }
         return replace(user, key);
+    }
+
+    private void putAvatar(String key, byte[] image) throws Exception {
+        minio.putObject(PutObjectArgs.builder().bucket(BUCKET).object(key)
+                .stream(new ByteArrayInputStream(image), image.length, -1)
+                .contentType("image/png").build());
+    }
+
+    private void createBucket() throws Exception {
+        try {
+            minio.makeBucket(MakeBucketArgs.builder().bucket(BUCKET).build());
+        } catch (ErrorResponseException e) {
+            if (!"BucketAlreadyOwnedByYou".equals(e.errorResponse().code())) throw e;
+        }
     }
 
     private byte[] png(MultipartFile file) {
