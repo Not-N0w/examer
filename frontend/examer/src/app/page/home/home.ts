@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
-import { switchMap, tap } from 'rxjs';
+import { tap } from 'rxjs';
 import { daysLabel, daysUntil } from '../../component/days';
 import { RequestState } from '../../component/request-state';
 import { AuthService } from '../../service/auth.service';
@@ -50,12 +50,10 @@ export class Home extends RequestState {
     if (this.busy() || from === to || to < 0 || to >= original.length) return;
     const updated = [...original];
     moveItemInArray(updated, from, to);
-    this.exams.set(updated);
+    const ranked = updated.map((exam, index) => ({ ...exam, priority: index + 1 }));
+    this.exams.set(ranked);
     this.run(
-      this.api.priorities(updated).pipe(
-        tap({ error: () => this.exams.set(original) }),
-        switchMap(() => this.api.list()),
-      ),
+      this.api.priorities(ranked).pipe(tap({ error: () => this.exams.set(original) })),
       (exams) => {
         this.exams.set(exams);
         this.notice.set('Приоритеты сохранены.');
@@ -64,7 +62,7 @@ export class Home extends RequestState {
   }
 
   protected reset() {
-    this.run(this.api.resetPriorities().pipe(switchMap(() => this.api.list())), (exams) => {
+    this.run(this.api.resetPriorities(), (exams) => {
       this.exams.set(exams);
       this.notice.set('Приоритеты снова определяются по дате экзамена.');
     });

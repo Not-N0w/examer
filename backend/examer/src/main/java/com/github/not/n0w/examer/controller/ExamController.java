@@ -84,14 +84,12 @@ public class ExamController {
     }
 
     @PatchMapping("/priority")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void updatePriorities(@RequestBody @NotEmpty List<@NotNull @Valid ExamPriorityDto> priorities) {
-        exams.updatePriorities(priorities);
+    public List<ExamDto> updatePriorities(@RequestBody @NotEmpty List<@NotNull @Valid ExamPriorityDto> priorities) {
+        return exams.updatePriorities(priorities);
     }
 
     @DeleteMapping("/priority")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void resetPriorities() {
-        exams.resetPriorities();
+    public List<ExamDto> resetPriorities() {
+        return exams.resetPriorities();
     }
 }

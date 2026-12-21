@@ -39,8 +39,10 @@ public class ExamService {
     private final StudyDayService studyDayService;
 
     public List<ExamDto> getExams() {
-        Long userId = examAccess.currentUserId();
-        var plan = studyDayService.generatePlan(userId);
+        return examList(studyDayService.generatePlan(examAccess.currentUserId()));
+    }
+
+    private List<ExamDto> examList(StudyPlan plan) {
         boolean examToday = plan.exams().stream().anyMatch(m -> m.getExam().getExamDate().equals(plan.today()));
         return plan.exams().stream().map(m -> examMapper.toDto(m, examToday)).toList();
     }
@@ -121,14 +123,14 @@ public class ExamService {
         users.forEach(studyDayService::generatePlan);
     }
 
-    public void resetPriorities() {
-        Long userId = examAccess.currentUserId();
-        userRepository.findById(userId).orElseThrow().setManualPriorities(false);
-        studyDayService.generatePlan(userId);
+    public List<ExamDto> resetPriorities() {
+        return updatePriorities(List.of());
     }
 
-    public void updatePriorities(List<ExamPriorityDto> priorities) {
+    public List<ExamDto> updatePriorities(List<ExamPriorityDto> priorities) {
         Long userId = examAccess.currentUserId();
+        var user = userRepository.findById(userId).orElseThrow();
+        var memberships = examMemberRepository.findByUserIdAndBlockedFalseOrderByExamId(userId);
         Map<Long, Integer> requested = new HashMap<>();
         for (ExamPriorityDto dto : priorities) {
             if (requested.put(dto.examId(), dto.priority()) != null) {
@@ -136,7 +138,7 @@ public class ExamService {
             }
         }
 
-        for (ExamMember member : examMemberRepository.findByUserIdAndBlockedFalseOrderByExamId(userId)) {
+        for (ExamMember member : memberships) {
             Integer priority = requested.remove(member.getId().examId());
             if (priority != null) {
                 member.setPriority(priority);
@@ -145,8 +147,10 @@ public class ExamService {
         if (!requested.isEmpty()) {
             throw new AccessDeniedException("Active exam membership required");
         }
-        userRepository.findById(userId).orElseThrow().setManualPriorities(true);
-        studyDayService.generatePlan(userId);
+        user.setManualPriorities(!priorities.isEmpty());
+        var plan = studyDayService.planAt(user, memberships, user.now());
+        userRepository.flush();
+        return examList(plan);
     }
 
     public ExamDto nextStage(Long examId) {
