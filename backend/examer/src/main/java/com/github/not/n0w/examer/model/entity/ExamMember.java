@@ -9,7 +9,6 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapsId;
-import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -23,7 +22,6 @@ import java.time.ZoneId;
 @Getter
 @Setter
 @Entity
-@Table(name = "exam_member")
 @DynamicUpdate
 public class ExamMember {
     @EmbeddedId
@@ -54,7 +52,7 @@ public class ExamMember {
     private boolean atRisk;
 
     @Generated
-    @Column(name = "joined_at", nullable = false, updatable = false)
+    @Column(nullable = false, updatable = false)
     @Setter(AccessLevel.NONE)
     private Instant joinedAt;
 

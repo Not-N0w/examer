@@ -45,8 +45,13 @@ class ExamAccess {
         return member;
     }
 
+    boolean hasExamToday(ExamMember member) {
+        var user = member.getUser();
+        return examMemberRepository.existsByUserIdAndBlockedFalseAndExamExamDate(user.getId(), user.today());
+    }
+
     void requireStudyStage(ExamMember member) {
-        if (member.effectiveStage() != Exam.Stage.STUDYING || examMemberRepository.hasExamToday(currentUserId())) {
+        if (member.effectiveStage() != Exam.Stage.STUDYING || hasExamToday(member)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Exam is not available for study");
         }
     }

@@ -78,21 +78,22 @@ public class ExamMemberService {
     }
 
     private void removeMember(ExamMember member) {
-        if (member.isOwner()) {
-            var exam = member.getExam();
-            var successor = examMemberRepository.findSuccessor(exam.getId(), member.getId().userId());
-            if (successor.isEmpty()) {
-                examRepository.deleteById(exam.getId());
-                return;
-            }
-            exam.setOwner(successor.get().getUser());
-            examRepository.flush();
-            successor.get().setRole(ExamMember.Role.OWNER);
-            examMemberRepository.findActiveUserIds(exam.getId()).stream()
-                    .filter(id -> !id.equals(member.getId().userId()))
-                    .forEach(studyDayService::generatePlan);
+        if (!member.isOwner()) {
+            examMemberRepository.delete(member);
+            return;
         }
+
+        var exam = member.getExam();
+        var successor = examMemberRepository.findSuccessor(exam.getId(), member.getId().userId()).orElse(null);
+        if (successor == null) {
+            examRepository.delete(exam);
+            return;
+        }
+        exam.setOwner(successor.getUser());
+        examRepository.flush();
+        successor.setRole(ExamMember.Role.OWNER);
         examMemberRepository.delete(member);
+        studyDayService.refreshExamPlans(exam.getId());
     }
 
     private ExamMember requireManagedMember(Long examId, Long userId) {

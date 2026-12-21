@@ -5,9 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -21,7 +19,6 @@ import java.time.ZoneId;
 @Getter
 @Setter
 @Entity
-@Table(name = "exam")
 @DynamicUpdate
 public class Exam extends CreatedEntity {
     @Column(nullable = false, length = 200)
@@ -30,7 +27,7 @@ public class Exam extends CreatedEntity {
     @Column(columnDefinition = "text")
     private String description;
 
-    @Column(name = "exam_date", nullable = false)
+    @Column(nullable = false)
     private LocalDate examDate;
 
     @Enumerated(EnumType.STRING)
@@ -38,12 +35,11 @@ public class Exam extends CreatedEntity {
     private Stage stage = Stage.FILLING;
 
     @Generated
-    @Column(name = "invite_code", nullable = false, unique = true, length = 32, updatable = false)
+    @Column(nullable = false, unique = true, length = 32, updatable = false)
     @Setter(AccessLevel.NONE)
     private String inviteCode;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "owner_id", nullable = false)
     private User owner;
 
     public Instant deadline() {

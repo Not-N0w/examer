@@ -14,12 +14,6 @@ import java.util.Optional;
 public interface ExamMemberRepository extends CrudRepository<ExamMember, ExamMemberId> {
     Optional<ExamMember> findByIdAndBlockedFalse(ExamMemberId id);
 
-    @Query(value = """
-            select exists (select 1 from exam_member m join exam e on e.id = m.exam_id
-                           where m.user_id = :userId and not m.is_blocked and e.exam_date = user_today(:userId))
-            """, nativeQuery = true)
-    boolean hasExamToday(Long userId);
-
     boolean existsByUserIdAndBlockedFalseAndExamExamDate(Long userId, LocalDate date);
 
     @Query("""
@@ -75,6 +69,4 @@ public interface ExamMemberRepository extends CrudRepository<ExamMember, ExamMem
 
     @EntityGraph(attributePaths = "user")
     List<ExamMember> findByExamIdOrderByJoinedAtAscUserIdAsc(Long examId);
-
-    Optional<ExamMember> findFirstByUserIdOrderByPriorityDesc(Long userId);
 }

@@ -3,7 +3,6 @@ package com.github.not.n0w.examer.model.entity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
@@ -26,23 +25,20 @@ public class PlanItem extends BaseEntity {
     }
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "study_day_id", nullable = false)
     private StudyDay studyDay;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "exam_id", nullable = false)
     private Exam exam;
 
-    @Column(name = "new_cards", nullable = false)
+    @Column(nullable = false)
     private int newCards;
 
-    @Column(name = "review_cards", nullable = false)
+    @Column(nullable = false)
     private int reviewCards;
 
     @Column(nullable = false)
     private int minutes;
 
-    @Column(name = "session_step")
     private Integer sessionStep;
 
     @Column(name = "is_done", nullable = false)

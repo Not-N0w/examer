@@ -35,11 +35,11 @@ public class StudyTimeService {
 
     @Transactional(isolation = Isolation.SERIALIZABLE)
     public List<Reminder> advance(String title, Set<String> logins, Instant target) {
-        var selected = users.findByLoginInOrderById(logins);
         Instant now = Instant.now();
         if (!target.isAfter(now) || target.isAfter(now.plus(Duration.ofHours(48)))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Time must be within the next 48 hours");
         }
+        var selected = users.findByLoginInOrderById(logins);
         if (selected.size() != logins.size()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown user");
         }
@@ -59,9 +59,6 @@ public class StudyTimeService {
         var pending = new ArrayList<Reminder>();
         for (User user : selected) {
             var active = members.findByUserIdAndBlockedFalseOrderByExamId(user.getId());
-            if (active.stream().noneMatch(m -> m.getId().examId().equals(exams.getFirst()))) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "Exam membership changed");
-            }
             replay(user, active, now.plusMillis(user.getTimeOffsetMs()), target, pending);
             user.setTimeOffsetMs(offset);
         }
@@ -71,6 +68,19 @@ public class StudyTimeService {
 
     private void replay(User user, List<ExamMember> active, Instant from, Instant target, List<Reminder> pending) {
         var zone = ZoneId.of(user.getTimezone());
+        var notified = new HashSet<LocalDate>();
+        for (var at : eventTimes(active, zone, from, target)) {
+            var plan = plans.planAt(user, active, at);
+            var today = plan.days().get(plan.today());
+            if (plan.now().getHour() >= 15 && user.isRemindersEnabled() && user.isEmailVerified()
+                    && today != null && today.getMinutes() > 0
+                    && today.getExams().stream().noneMatch(StudyDayDto.ExamPlan::started) && notified.add(plan.today())) {
+                pending.add(new Reminder(user.getId(), user.getEmail(), at));
+            }
+        }
+    }
+
+    private Set<Instant> eventTimes(List<ExamMember> active, ZoneId zone, Instant from, Instant target) {
         var events = new TreeSet<Instant>();
         events.add(from);
         events.add(target);
@@ -87,17 +97,7 @@ public class StudyTimeService {
             var day = tick.atZone(zone).toLocalDate();
             if (active.stream().anyMatch(member -> day.equals(member.lastStudyDay()))) events.add(tick);
         }
-        var notified = new HashSet<LocalDate>();
-        for (var at : events.subSet(from, true, target, true)) {
-            var local = at.atZone(zone);
-            var day = local.toLocalDate();
-            var plan = plans.planAt(user, active, at).days().get(day);
-            if (local.getHour() >= 15 && user.isRemindersEnabled() && user.isEmailVerified()
-                    && plan != null && plan.getMinutes() > 0
-                    && plan.getExams().stream().noneMatch(StudyDayDto.ExamPlan::started) && notified.add(day)) {
-                pending.add(new Reminder(user.getId(), user.getEmail(), at));
-            }
-        }
+        return events.subSet(from, true, target, true);
     }
 
     @Transactional(isolation = Isolation.SERIALIZABLE)

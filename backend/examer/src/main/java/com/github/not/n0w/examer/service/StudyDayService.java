@@ -5,23 +5,22 @@ import com.github.not.n0w.examer.model.entity.Exam;
 import com.github.not.n0w.examer.model.entity.ExamMember;
 import com.github.not.n0w.examer.model.entity.PlanItem;
 import com.github.not.n0w.examer.model.entity.StudyDay;
+import com.github.not.n0w.examer.model.entity.User;
 import com.github.not.n0w.examer.repository.ExamMemberRepository;
 import com.github.not.n0w.examer.repository.PlanItemRepository;
 import com.github.not.n0w.examer.repository.StudyDayRepository;
+import com.github.not.n0w.examer.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.github.not.n0w.examer.model.entity.User;
-import com.github.not.n0w.examer.repository.UserRepository;
-import org.springframework.transaction.annotation.Isolation;
-
 import java.time.Instant;
-import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -38,7 +37,7 @@ public class StudyDayService {
     private final StudyPlanner planner;
     private final ExamAccess access;
 
-    StudyPlan generatePlan(Long userId) {
+    public StudyPlan generatePlan(Long userId) {
         User user = users.findById(userId).orElseThrow();
         var exams = memberships.findByUserIdAndBlockedFalseOrderByExamId(userId);
         return planAt(user, exams, user.now());

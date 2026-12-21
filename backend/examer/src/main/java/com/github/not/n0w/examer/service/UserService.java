@@ -55,7 +55,7 @@ public class UserService implements UserDetailsService {
         return userMapper.toDto(user);
     }
 
-    @Transactional(isolation = Isolation.SERIALIZABLE)
+    @Transactional(isolation = Isolation.REPEATABLE_READ)
     public UserDto updateReminders(Long userId, boolean enabled) {
         User user = userRepository.findById(userId).orElseThrow();
         if (enabled && !user.isEmailVerified()) {

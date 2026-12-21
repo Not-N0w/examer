@@ -7,7 +7,6 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapsId;
-import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -19,7 +18,6 @@ import java.time.LocalDate;
 @Getter
 @Setter
 @Entity
-@Table(name = "card_progress")
 public class CardProgress {
     @EmbeddedId
     @Setter(AccessLevel.NONE)
@@ -38,7 +36,6 @@ public class CardProgress {
     @Column(nullable = false, precision = 4, scale = 3)
     private BigDecimal coef = BigDecimal.ZERO;
 
-    @Column(name = "next_review")
     private LocalDate nextReview;
 
     public void recordGrade(BigDecimal grade, LocalDate today) {

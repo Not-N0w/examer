@@ -129,15 +129,16 @@ public class StudySessionService {
 
     private StudySessionDto nextStep(PlanItem item) {
         StudySessionStep next = findStep(item).orElse(null);
-        if (next == null) {
-            item.setDone(true);
-            StudyDay day = item.getStudyDay();
-            if (!planItemRepository.existsByStudyDay_IdAndDoneFalse(day.getId())) {
-                day.setStatus(StudyDay.Status.DONE);
-            }
-        } else {
+        if (next != null) {
             item.setSessionStep(next.getStepNumber());
+            return toDto(item, next);
         }
-        return toDto(item, next);
+
+        item.setDone(true);
+        var day = item.getStudyDay();
+        if (!planItemRepository.existsByStudyDay_IdAndDoneFalse(day.getId())) {
+            day.setStatus(StudyDay.Status.DONE);
+        }
+        return toDto(item, null);
     }
 }

@@ -1,16 +1,16 @@
 package com.github.not.n0w.examer.mapper;
 
-import com.github.not.n0w.examer.model.dto.CardDto;
 import com.github.not.n0w.examer.model.dto.CardDto.CardInput;
+import com.github.not.n0w.examer.model.dto.CardDto;
 import com.github.not.n0w.examer.model.entity.Card;
 import com.github.not.n0w.examer.model.entity.ExamMember;
 import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
-import org.mapstruct.ReportingPolicy;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.Named;
 import org.mapstruct.NullValuePropertyMappingStrategy;
+import org.mapstruct.ReportingPolicy;
 import org.springframework.util.StringUtils;
 
 import java.util.List;

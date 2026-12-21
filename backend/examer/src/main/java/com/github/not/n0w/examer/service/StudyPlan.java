@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.NavigableMap;
 import java.util.TreeMap;
 
-record StudyPlan(ZonedDateTime now, List<ExamMember> exams, NavigableMap<LocalDate, StudyDayDto> days) {
+public record StudyPlan(ZonedDateTime now, List<ExamMember> exams, NavigableMap<LocalDate, StudyDayDto> days) {
     private static final int DAILY_MINUTES = 600;
 
     StudyPlan(ZonedDateTime now, List<ExamMember> exams) {

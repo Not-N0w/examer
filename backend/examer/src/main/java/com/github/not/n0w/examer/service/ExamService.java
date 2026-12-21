@@ -16,7 +16,6 @@ import com.github.not.n0w.examer.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,9 +40,9 @@ public class ExamService {
 
     public List<ExamDto> getExams() {
         Long userId = examAccess.currentUserId();
-        var memberships = studyDayService.generatePlan(userId).exams();
-        boolean examToday = examMemberRepository.hasExamToday(userId);
-        return memberships.stream().map(m -> examMapper.toDto(m, examToday)).toList();
+        var plan = studyDayService.generatePlan(userId);
+        boolean examToday = plan.exams().stream().anyMatch(m -> m.getExam().getExamDate().equals(plan.today()));
+        return plan.exams().stream().map(m -> examMapper.toDto(m, examToday)).toList();
     }
 
     public List<ExamStatsDto> getExamStats(Long examId) {
@@ -65,7 +64,7 @@ public class ExamService {
     }
 
     private ExamDto details(ExamMember member) {
-        return examMapper.toDto(member, examMemberRepository.hasExamToday(member.getId().userId()));
+        return examMapper.toDto(member, examAccess.hasExamToday(member));
     }
 
     @Transactional(readOnly = true)
@@ -76,9 +75,7 @@ public class ExamService {
     public ExamDto joinExam(String inviteCode) {
         Long userId = examAccess.currentUserId();
         requireInvite(inviteCode, userId, true);
-        Long examId = examMemberRepository.joinExam(userId, inviteCode);
-        studyDayService.generatePlan(userId);
-        return details(examAccess.requireMember(examId));
+        return getExam(examMemberRepository.joinExam(userId, inviteCode));
     }
 
     private Exam requireInvite(String inviteCode, Long userId, boolean joining) {
@@ -96,23 +93,13 @@ public class ExamService {
     }
 
     public ExamDto createExam(ExamInput dto) {
-        var owner = userRepository.findById(examAccess.currentUserId())
-                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
-
-        Exam exam = examRepository.save(examMapper.toEntity(dto, owner));
-
-        ExamMember member = new ExamMember();
-        member.setExam(exam);
-        member.setUser(owner);
-        member.setRole(ExamMember.Role.OWNER);
-        int priority = owner.isManualPriorities()
-                ? examMemberRepository.findFirstByUserIdOrderByPriorityDesc(owner.getId())
-                        .map(ExamMember::getPriority).orElse(0) + 1
-                : 0;
-        member.setPriority(priority);
-        member = examMemberRepository.save(member);
+        var owner = userRepository.findById(examAccess.currentUserId()).orElseThrow();
+        var exam = examRepository.save(examMapper.toEntity(dto, owner));
+        examMemberRepository.joinExam(owner.getId(), exam.getInviteCode());
+        var membership = examAccess.requireMember(exam.getId());
+        membership.setRole(ExamMember.Role.OWNER);
         studyDayService.generatePlan(owner.getId());
-        return details(member);
+        return details(membership);
     }
 
     public ExamDto updateExam(Long examId, ExamInput dto) {

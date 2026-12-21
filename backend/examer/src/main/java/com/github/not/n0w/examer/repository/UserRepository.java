@@ -1,8 +1,8 @@
 package com.github.not.n0w.examer.repository;
 
 import com.github.not.n0w.examer.model.entity.User;
-import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.CrudRepository;
 
 import java.util.List;
 import java.util.Optional;

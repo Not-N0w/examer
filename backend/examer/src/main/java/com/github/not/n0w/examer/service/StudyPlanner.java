@@ -70,10 +70,12 @@ public class StudyPlanner {
             return;
         }
 
-        long daysLeft = ChronoUnit.DAYS.between(start, last) + 1 - unavailable.subSet(start, last.plusDays(1)).size();
+        LocalDate end = last.plusDays(1);
+        long daysLeft = ChronoUnit.DAYS.between(start, end) - unavailable.subSet(start, end).size();
         for (var day = start; daysLeft > 0 && work.hasWorkBy(last); day = day.plusDays(1)) {
             if (unavailable.contains(day)) continue;
-            var entry = work.planDay(day, daysLeft, plan.availableMinutes(day, exam, daysLeft == 1));
+            int available = plan.availableMinutes(day, exam, daysLeft == 1);
+            var entry = work.planDay(day, daysLeft, available);
             if (entry.minutes() > 0) plan.day(day).add(entry);
             daysLeft--;
         }
