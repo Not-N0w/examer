@@ -2,6 +2,7 @@ package com.github.not.n0w.examer.service;
 
 import com.github.not.n0w.examer.mapper.NoteMapper;
 import com.github.not.n0w.examer.model.dto.NoteDto;
+import com.github.not.n0w.examer.model.dto.NoteDto.NoteInput;
 import com.github.not.n0w.examer.model.entity.Card;
 import com.github.not.n0w.examer.model.entity.ExamMember;
 import com.github.not.n0w.examer.model.entity.Note;
@@ -20,7 +21,7 @@ public class NoteService {
     private final NoteMapper noteMapper;
     private final ExamAccess examAccess;
 
-    public NoteDto addNote(Long examId, Long cardId, NoteDto dto) {
+    public NoteDto addNote(Long examId, Long cardId, NoteInput dto) {
         ExamMember member = examAccess.lockMember(examId);
         Card card = examAccess.requireCard(examId, cardId);
         Note note = noteMapper.toEntity(dto, card, member.getUser());

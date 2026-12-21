@@ -2,6 +2,7 @@ package com.github.not.n0w.examer.service;
 
 import com.github.not.n0w.examer.mapper.CardAnswerMapper;
 import com.github.not.n0w.examer.model.dto.CardAnswerDto;
+import com.github.not.n0w.examer.model.dto.CardAnswerDto.Grade;
 import com.github.not.n0w.examer.model.entity.Card;
 import com.github.not.n0w.examer.model.entity.CardAnswer;
 import com.github.not.n0w.examer.model.entity.ExamMember;
@@ -24,11 +25,11 @@ public class CardAnswerService {
     private final ExamAccess examAccess;
 
     @Transactional
-    public CardAnswerDto addAnswer(Long examId, Long cardId, CardAnswerDto dto) {
+    public CardAnswerDto addAnswer(Long examId, Long cardId, Grade dto) {
         return recordAnswer(examAccess.lockStudent(examId), cardId, dto);
     }
 
-    CardAnswerDto recordAnswer(ExamMember member, Long cardId, CardAnswerDto dto) {
+    CardAnswerDto recordAnswer(ExamMember member, Long cardId, Grade dto) {
         Card card = examAccess.requireCard(member.getId().examId(), cardId);
         if (!StringUtils.hasText(card.getAnswer())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Card has no answer");

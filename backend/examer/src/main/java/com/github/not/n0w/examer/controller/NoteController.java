@@ -1,6 +1,7 @@
 package com.github.not.n0w.examer.controller;
 
 import com.github.not.n0w.examer.model.dto.NoteDto;
+import com.github.not.n0w.examer.model.dto.NoteDto.NoteInput;
 import com.github.not.n0w.examer.service.NoteService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -19,7 +20,7 @@ public class NoteController {
     @ResponseStatus(HttpStatus.CREATED)
     public NoteDto addNote(@PathVariable Long examId,
                            @PathVariable Long cardId,
-                           @Valid @RequestBody NoteDto dto) {
+                           @Valid @RequestBody NoteInput dto) {
         return noteService.addNote(examId, cardId, dto);
     }
 

@@ -1,6 +1,6 @@
 package com.github.not.n0w.examer.controller;
 
-import com.github.not.n0w.examer.model.dto.CardAnswerDto;
+import com.github.not.n0w.examer.model.dto.CardAnswerDto.Grade;
 import com.github.not.n0w.examer.model.dto.StudySessionDto;
 import com.github.not.n0w.examer.service.StudySessionService;
 import jakarta.validation.Valid;
@@ -31,7 +31,7 @@ public class StudySessionController {
     @PostMapping("/{stepId}/answer")
     public StudySessionDto answerCard(@PathVariable Long examId,
                                       @PathVariable Long stepId,
-                                      @Valid @RequestBody CardAnswerDto answer) {
+                                      @Valid @RequestBody Grade answer) {
         return studySessionService.advance(examId, stepId, answer);
     }
 }

@@ -1,6 +1,7 @@
 package com.github.not.n0w.examer.controller;
 
 import com.github.not.n0w.examer.model.dto.ExamDto;
+import com.github.not.n0w.examer.model.dto.ExamDto.ExamInput;
 import com.github.not.n0w.examer.model.dto.ExamInviteDto;
 import com.github.not.n0w.examer.model.dto.ExamPreviewDto;
 import com.github.not.n0w.examer.model.dto.ExamPriorityDto;
@@ -41,7 +42,7 @@ public class ExamController {
 
     @GetMapping("/{examId}/invite")
     public ExamInviteDto getInvite(@PathVariable Long examId) {
-        String code = examService.getExam(examId).getInviteCode();
+        String code = examService.getExam(examId).inviteCode();
         String url = ServletUriComponentsBuilder.fromCurrentContextPath()
                 .path("/api/exams/join/{inviteCode}")
                 .buildAndExpand(code)
@@ -62,12 +63,12 @@ public class ExamController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ExamDto createExam(@Valid @RequestBody ExamDto dto) {
+    public ExamDto createExam(@Valid @RequestBody ExamInput dto) {
         return examService.createExam(dto);
     }
 
     @PatchMapping("/{examId}")
-    public ExamDto updateExam(@PathVariable Long examId, @Valid @RequestBody ExamDto dto) {
+    public ExamDto updateExam(@PathVariable Long examId, @Valid @RequestBody ExamInput dto) {
         return examService.updateExam(examId, dto);
     }
 

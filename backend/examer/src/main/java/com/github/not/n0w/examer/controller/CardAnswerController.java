@@ -1,6 +1,7 @@
 package com.github.not.n0w.examer.controller;
 
 import com.github.not.n0w.examer.model.dto.CardAnswerDto;
+import com.github.not.n0w.examer.model.dto.CardAnswerDto.Grade;
 import com.github.not.n0w.examer.model.dto.CardProgressDto;
 import com.github.not.n0w.examer.service.CardAnswerService;
 import com.github.not.n0w.examer.service.CardProgressService;
@@ -22,7 +23,7 @@ public class CardAnswerController {
     @ResponseStatus(HttpStatus.CREATED)
     public CardAnswerDto addAnswer(@PathVariable Long examId,
                                    @PathVariable Long cardId,
-                                   @Valid @RequestBody CardAnswerDto dto) {
+                                   @Valid @RequestBody Grade dto) {
         return cardAnswerService.addAnswer(examId, cardId, dto);
     }
 

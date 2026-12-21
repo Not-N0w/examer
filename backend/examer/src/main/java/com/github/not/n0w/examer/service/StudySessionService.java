@@ -1,7 +1,7 @@
 package com.github.not.n0w.examer.service;
 
 import com.github.not.n0w.examer.mapper.CardMapper;
-import com.github.not.n0w.examer.model.dto.CardAnswerDto;
+import com.github.not.n0w.examer.model.dto.CardAnswerDto.Grade;
 import com.github.not.n0w.examer.model.dto.StudySessionDto;
 import com.github.not.n0w.examer.model.entity.ExamMember;
 import com.github.not.n0w.examer.model.entity.PlanItem;
@@ -71,7 +71,7 @@ public class StudySessionService {
         return toDto(item, item.isDone() ? null : currentStep(item));
     }
 
-    public StudySessionDto advance(Long examId, Long stepId, CardAnswerDto answer) {
+    public StudySessionDto advance(Long examId, Long stepId, Grade answer) {
         var member = examAccess.lockStudent(examId);
         PlanItem item = lockPlan(member, studyDayRepository.getToday(member.getId().userId()));
         StudySessionStep step = currentStep(item);

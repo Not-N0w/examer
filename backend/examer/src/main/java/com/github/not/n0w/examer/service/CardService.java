@@ -2,6 +2,7 @@ package com.github.not.n0w.examer.service;
 
 import com.github.not.n0w.examer.mapper.CardMapper;
 import com.github.not.n0w.examer.model.dto.CardDto;
+import com.github.not.n0w.examer.model.dto.CardDto.CardInput;
 import com.github.not.n0w.examer.model.dto.CardStatsDto;
 import com.github.not.n0w.examer.model.entity.Card;
 import com.github.not.n0w.examer.model.entity.Exam;
@@ -63,9 +64,7 @@ public class CardService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Expected questions in UTF-8");
         }
         for (String question : questions) {
-            CardDto dto = new CardDto();
-            dto.setQuestion(question);
-            saveCard(member, dto);
+            saveCard(member, new CardInput(question, null, null));
         }
         return questions.size();
     }
@@ -73,35 +72,35 @@ public class CardService {
     @Transactional(readOnly = true)
     public String exportCards(Long examId) {
         return getCards(examId, "").stream()
-                .map(card -> card.getQuestion() + "\n" + Objects.toString(card.getAnswer(), ""))
+                .map(card -> card.question() + "\n" + Objects.toString(card.answer(), ""))
                 .collect(Collectors.joining("\n\n"));
     }
 
-    public CardDto addCard(Long examId, CardDto dto) {
+    public CardDto addCard(Long examId, CardInput dto) {
         return saveCard(requireCardAccess(examId), dto);
     }
 
-    private CardDto saveCard(ExamMember member, CardDto dto) {
+    private CardDto saveCard(ExamMember member, CardInput dto) {
         Long examId = member.getId().examId();
-        validateQuestion(dto.getQuestion());
+        validateQuestion(dto.question());
 
         Card card = cardRepository.save(cardMapper.toEntity(dto, member));
         cardProgressRepository.initializeForCard(examId, card.getId());
         return cardMapper.toDto(card);
     }
 
-    public CardDto updateCard(Long examId, Long cardId, CardDto dto) {
+    public CardDto updateCard(Long examId, Long cardId, CardInput dto) {
         ExamMember member = requireCardAccess(examId);
         Card card = examAccess.requireCard(examId, cardId);
 
-        if (dto.getQuestion() != null) {
-            validateQuestion(dto.getQuestion());
+        if (dto.question() != null) {
+            validateQuestion(dto.question());
         }
-        boolean questionChanged = dto.getQuestion() != null && !dto.getQuestion().equals(card.getQuestion());
-        boolean minutesChanged = dto.getMinutesToLearn() != null
-                && dto.getMinutesToLearn() != card.getMinutesToLearn();
+        boolean questionChanged = dto.question() != null && !dto.question().equals(card.getQuestion());
+        boolean minutesChanged = dto.minutesToLearn() != null
+                && dto.minutesToLearn() != card.getMinutesToLearn();
         boolean firstAnswer = member.getExam().getStage() == Exam.Stage.FILLING
-                && !StringUtils.hasText(card.getAnswer()) && StringUtils.hasText(dto.getAnswer());
+                && !StringUtils.hasText(card.getAnswer()) && StringUtils.hasText(dto.answer());
 
         if (!member.canModerate() && (!firstAnswer || questionChanged || minutesChanged)) {
             throw new AccessDeniedException("Members can only fill in a missing answer");

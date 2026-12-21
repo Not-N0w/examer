@@ -1,6 +1,7 @@
 package com.github.not.n0w.examer.controller;
 
 import com.github.not.n0w.examer.model.dto.CardDto;
+import com.github.not.n0w.examer.model.dto.CardDto.CardInput;
 import com.github.not.n0w.examer.model.dto.CardStatsDto;
 import com.github.not.n0w.examer.service.CardService;
 import jakarta.validation.Valid;
@@ -50,14 +51,14 @@ public class CardController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public CardDto addCard(@PathVariable Long examId, @Valid @RequestBody CardDto dto) {
+    public CardDto addCard(@PathVariable Long examId, @Valid @RequestBody CardInput dto) {
         return cardService.addCard(examId, dto);
     }
 
     @PatchMapping("/{cardId}")
     public CardDto updateCard(@PathVariable Long examId,
                               @PathVariable Long cardId,
-                              @Valid @RequestBody CardDto dto) {
+                              @Valid @RequestBody CardInput dto) {
         return cardService.updateCard(examId, cardId, dto);
     }
 

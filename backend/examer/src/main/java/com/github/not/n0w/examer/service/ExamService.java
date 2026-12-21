@@ -2,6 +2,7 @@ package com.github.not.n0w.examer.service;
 
 import com.github.not.n0w.examer.mapper.ExamMapper;
 import com.github.not.n0w.examer.model.dto.ExamDto;
+import com.github.not.n0w.examer.model.dto.ExamDto.ExamInput;
 import com.github.not.n0w.examer.model.dto.ExamPreviewDto;
 import com.github.not.n0w.examer.model.dto.ExamPriorityDto;
 import com.github.not.n0w.examer.model.dto.ExamStatsDto;
@@ -39,10 +40,9 @@ public class ExamService {
 
     public List<ExamDto> getExams() {
         Long userId = examAccess.currentUserId();
-        var exams = examMapper.toDtos(studyDayService.plannedExams(userId));
+        var memberships = studyDayService.plannedExams(userId);
         boolean examToday = examMemberRepository.hasExamToday(userId);
-        exams.forEach(exam -> exam.setExamToday(examToday));
-        return exams;
+        return memberships.stream().map(m -> examMapper.toDto(m, examToday)).toList();
     }
 
     public List<ExamStatsDto> getExamStats(Long examId) {
@@ -64,9 +64,7 @@ public class ExamService {
     }
 
     private ExamDto details(ExamMember member) {
-        var dto = examMapper.toDto(member);
-        dto.setExamToday(examMemberRepository.hasExamToday(member.getId().userId()));
-        return dto;
+        return examMapper.toDto(member, examMemberRepository.hasExamToday(member.getId().userId()));
     }
 
     @Transactional(readOnly = true)
@@ -98,7 +96,7 @@ public class ExamService {
         return exam;
     }
 
-    public ExamDto createExam(ExamDto dto) {
+    public ExamDto createExam(ExamInput dto) {
         var owner = userRepository.findById(examAccess.currentUserId())
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
@@ -114,13 +112,13 @@ public class ExamService {
         return details(member);
     }
 
-    public ExamDto updateExam(Long examId, ExamDto dto) {
+    public ExamDto updateExam(Long examId, ExamInput dto) {
         ExamMember owner = examAccess.lockOwner(examId);
         Exam exam = owner.getExam();
         examAccess.requireOpenExam(owner);
-        exam.setTitle(dto.getTitle().strip());
-        if (!exam.getExamDate().equals(dto.getExamDate())) {
-            exam.setExamDate(dto.getExamDate());
+        exam.setTitle(dto.title());
+        if (!exam.getExamDate().equals(dto.examDate())) {
+            exam.setExamDate(dto.examDate());
             studyDayService.refreshExamPlans(examId);
         }
         return details(owner);

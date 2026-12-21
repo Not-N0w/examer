@@ -2,6 +2,7 @@ package com.github.not.n0w.examer.service;
 
 import com.github.not.n0w.examer.mapper.ChangeRequestMapper;
 import com.github.not.n0w.examer.model.dto.ChangeRequestDto;
+import com.github.not.n0w.examer.model.dto.ChangeRequestDto.Proposal;
 import com.github.not.n0w.examer.model.entity.Card;
 import com.github.not.n0w.examer.model.entity.ChangeRequest;
 import com.github.not.n0w.examer.model.entity.ExamMember;
@@ -27,13 +28,13 @@ public class ChangeRequestService {
     private final ChangeRequestMapper changeRequestMapper;
     private final ExamAccess examAccess;
 
-    public ChangeRequestDto proposeChangeRequest(Long examId, Long cardId, ChangeRequestDto dto) {
+    public ChangeRequestDto proposeChangeRequest(Long examId, Long cardId, Proposal dto) {
         ExamMember member = examAccess.lockMember(examId);
         examAccess.requireOpenExam(member);
         Card card = examAccess.requireCard(examId, cardId);
 
-        if (dto.getNoteId() != null) {
-            var note = examAccess.requireLocalNote(dto.getNoteId(), card, member);
+        if (dto.noteId() != null) {
+            var note = examAccess.requireLocalNote(dto.noteId(), card, member);
             Long requestId = changeRequestRepository.pushNoteAsChangeRequest(note.getId());
             return changeRequestMapper.toDto(changeRequestRepository.findById(requestId).orElseThrow());
         }

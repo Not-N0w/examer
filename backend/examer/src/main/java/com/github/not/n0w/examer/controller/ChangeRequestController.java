@@ -1,6 +1,7 @@
 package com.github.not.n0w.examer.controller;
 
 import com.github.not.n0w.examer.model.dto.ChangeRequestDto;
+import com.github.not.n0w.examer.model.dto.ChangeRequestDto.Proposal;
 import com.github.not.n0w.examer.service.ChangeRequestService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -19,7 +20,7 @@ public class ChangeRequestController {
     @ResponseStatus(HttpStatus.CREATED)
     public ChangeRequestDto proposeChangeRequest(@PathVariable Long examId,
                                                  @PathVariable Long cardId,
-                                                 @Valid @RequestBody ChangeRequestDto dto) {
+                                                 @Valid @RequestBody Proposal dto) {
         return changeRequestService.proposeChangeRequest(examId, cardId, dto);
     }
 
