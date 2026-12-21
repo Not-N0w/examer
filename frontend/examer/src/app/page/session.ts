@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
-import { catchError, of, throwError } from 'rxjs';
+import { catchError, throwError } from 'rxjs';
 import { CardNotes } from '../component/card-notes';
 import { GradeForm } from '../component/grade-form';
 import { RequestState } from '../component/request-state';
@@ -128,13 +128,6 @@ import { Session, StudyService } from '../service/study.service';
       margin: 10px 0 22px;
       color: var(--muted);
     }
-    .start {
-      text-align: center;
-    }
-    .start p {
-      margin: 0 0 18px;
-      color: var(--muted);
-    }
   `,
   template: `
     <a class="back" [routerLink]="['/exams', id]"
@@ -149,10 +142,7 @@ import { Session, StudyService } from '../service/study.service';
     <section class="panel">
       @if (error()) {
         <p role="alert">{{ error() }}</p>
-        <div class="actions">
-          <button pButton [disabled]="busy()" (click)="load()">Обновить</button>
-          <button pButton [disabled]="busy()" (click)="start()">Начать или продолжить</button>
-        </div>
+        <button pButton [disabled]="busy()" (click)="open()">Обновить</button>
       } @else if (session(); as s) {
         <div class="topline">
           <span>{{ s.day | date: 'dd.MM.yyyy' }}</span>
@@ -221,13 +211,8 @@ import { Session, StudyService } from '../service/study.service';
             *ngTemplateOutlet="tools; context: { $implicit: card.id, progress: revealed() }"
           />
         }
-      } @else if (busy()) {
-        <p>Загрузка занятия…</p>
       } @else {
-        <div class="start">
-          <p>В занятие войдут билеты из плана на сегодня.</p>
-          <button pButton class="primary" (click)="start()">Начать занятие</button>
-        </div>
+        <p role="status">Загрузка занятия…</p>
       }
     </section>
 
@@ -263,31 +248,30 @@ export class SessionPage extends RequestState {
 
   constructor() {
     super();
-    this.watchStudyTime(() => this.load());
+    this.watchStudyTime(() => {
+      if (!this.session()) return this.open();
+      this.run(this.study.session(this.id), this.show, {
+        404: 'Учебный день изменился. Обновите занятие, чтобы открыть новый план.',
+      });
+    });
   }
 
-  private readonly show = (session: Session | null) => {
+  private readonly show = (session: Session) => {
     this.notesId.set(null);
     this.revealed.set(false);
     if (this.session()?.phase === 'LEARN') window.scrollTo(0, 0);
     this.session.set(session);
   };
 
-  protected load() {
+  protected open() {
     const request = this.study
-      .session(this.id)
+      .start(this.id)
       .pipe(
         catchError((err: HttpErrorResponse) =>
-          err.status === 404 ? of(null) : throwError(() => err),
+          err.status === 409 ? this.study.session(this.id) : throwError(() => err),
         ),
       );
     this.run(request, this.show, {
-      409: 'Занятие недоступно или билеты изменились. Попробуйте продолжить занятие.',
-    });
-  }
-
-  protected start() {
-    this.run(this.study.start(this.id), this.show, {
       404: 'На сегодня нет запланированных билетов по этому экзамену.',
       409: 'Занятие уже завершено или сегодня недоступно.',
     });
