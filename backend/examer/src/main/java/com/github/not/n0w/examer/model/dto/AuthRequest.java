@@ -5,12 +5,13 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import lombok.Data;
-import lombok.ToString;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.nio.charset.StandardCharsets;
 
-@Data
+@Getter
+@Setter
 public class AuthRequest {
     @NotBlank(message = "Login is required")
     @Size(max = 50, message = "Login is too long")
@@ -18,7 +19,6 @@ public class AuthRequest {
 
     @NotBlank(message = "Password is required")
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-    @ToString.Exclude
     private String password;
 
     @JsonIgnore
